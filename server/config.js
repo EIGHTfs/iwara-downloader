@@ -65,10 +65,6 @@ const DEFAULT_CONFIG = {
   checkDownloadLink: false,
   playPublic: true,
   downloadToggles: { video: true, json: true },
-  // 自动更新：watch=监控文件变更重启 / git=定时 git pull / github=定时从 GitHub 拉取
-  //   enabled=false 默认关。github 模式的仓库不在默认配置里写死：
-  //   由 lib/auto-update.js 的 defaultRepo 提供，用户可在 config.json 覆盖 githubRepo
-  autoUpdate: { enabled: false, mode: "watch", interval: 300, githubBranch: "main", githubToken: "" }
 };
 
 const DEFAULT_FILE_NAME_TEMPLATE = "Iwara_-_{TITLE}_[{ID}]_[{QUALITY}]";

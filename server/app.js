@@ -39,7 +39,8 @@ const dataBackup = require("./store/data-backup").createBackup({
   appRoot: path.join(__dirname, ".."),
   toolDir: path.join(__dirname, "..", "tool", "bin"),
 });
-const autoUpdate = require("./lib/auto-update");
+const autoUpdate = require("./update");
+const { readAutoUpdateConfig } = require("./update/auto-update-config.js");
 const videoIndex = require("./lib/video-index");
 const renameFiles = require("./lib/rename-files");
 const deviceCheck = require("./lib/device-check");
@@ -362,8 +363,8 @@ const server = http.createServer(async (req, res) => {
   downloader.restorePendingTask();
   search.restorePendingQuery();
 
-  // 自动更新：监控代码变更 → 防抖重启（config autoUpdate.enabled 控制，默认关）
-  autoUpdate.start(cfgNow.autoUpdate || { enabled: false }, async () => {
+  // 自动更新：监控代码变更 → 防抖重启（独立配置文件 auto-update-config.json 的 enabled 控制，默认关）
+  autoUpdate.start(readAutoUpdateConfig(), async () => {
     // 重启回调：任务状态已持久化，下次启动自动恢复
   }, (msg) => {
     // 状态回调：内部 _log 已打印

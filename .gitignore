@@ -5,6 +5,7 @@ json/profile/
 avatar/
 json/index-sidecars/
 server/config.json
+server/update/auto-update-config.json
 server/sessions.json
 server/download_task.json
 server/search_cache.json

@@ -31,26 +31,25 @@ const https = require("https");
 const { spawn, execSync } = require("child_process");
 // require-sibling 自举：定位同框架内的兄弟模块（不受本文件落点影响）。
 //
-// 历史：早期 framework/ 是平铺的，本文件可能放 framework/ 也可能被拼到 lib/，
-// 于是靠 try 同目录、catch 向上找 "../framework" 兜底。
-// 现在 framework/ 按功能分子目录（core/route/http/store/...），兄弟模块既不同级、
-// 也不在祖先链上（本文件在 update/，marker-manifest 在 store/），故改为：
+// 本文件可能与 require-sibling.js 既不同目录、也不在祖先链上
+// （本文件在 update/，marker-manifest 在 data/），故：
 // 按已知相对路径逐个试，再用祖先链兜底——无论本文件落在哪都能找到。
 function _findRequireSibling() {
   const direct = [
-    "../http/require-sibling.js",              // framework/<子目录>/ → framework/http/
-    "./require-sibling.js",                    // 同目录（整体拷到 lib/ 时）
+    "../infra/require-sibling.js",             // server/<子目录>/ → server/infra/（framework 布局）
+    "../http/require-sibling.js",              // server/<子目录>/ → server/http/（http 布局）
+    "./require-sibling.js",                    // 同目录
     "../require-sibling.js",                   // lib/ → 旁边
-    "../framework/http/require-sibling.js",    // 上一层的 framework/ 里
+    "../framework/http/require-sibling.js",    // 上一层的 framework/http/
     "../framework/require-sibling.js",         // 上一层 framework/ 平铺版
   ];
   for (const p of direct) {
     try { return require(p); } catch (_) { /* 试下一个 */ }
   }
-  // 祖先链兜底：从本文件目录逐级向上，找 require-sibling.js 或 <dir>/http/require-sibling.js
+  // 祖先链兜底：从本文件目录逐级向上，找 require-sibling.js 或 <dir>/{infra,http}/require-sibling.js
   let dir = __dirname;
   for (let i = 0; i < 6; i++) {
-    for (const rel of ["require-sibling.js", path.join("http", "require-sibling.js")]) {
+    for (const rel of ["require-sibling.js", path.join("infra", "require-sibling.js"), path.join("http", "require-sibling.js")]) {
       const cand = path.join(dir, rel);
       try { if (fs.existsSync(cand)) return require(cand); } catch (_) { /* 继续 */ }
     }
@@ -75,7 +74,7 @@ function _frameworkSearchDirs() {
         .filter((e) => e.isDirectory()).map((e) => e.name);
     } catch (_) { names = []; }
     // 认定 framework 根：含这些特征子目录的那一层
-    if (names.includes("core") || names.includes("route") || names.includes("http")) {
+    if (names.includes("infra") || names.includes("framework") || names.includes("core") || names.includes("route") || names.includes("http")) {
       for (const n of names) dirs.push(path.join(dir, n));
       dirs.push(dir);
       break;
@@ -166,6 +165,8 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
   const GITHUB_EXCLUDE = [
     // 运行态配置（含密码/gbCookie/下载路径，本机权威，绝不覆盖）
     "server/config.json",
+    // 自动更新独立配置（含 githubToken，部署本机权威，绝不覆盖）
+    "server/update/auto-update-config.json",
     // 启停入口：重启依赖它们，被远端旧版覆盖会导致「重启变关闭」
     "start.sh",
     "start-linux.sh",
@@ -281,6 +282,7 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
     if (!/\.(js|cjs|html|css|json)$/i.test(filename)) return false;
     const p = String(filename).replace(/\\/g, "/");
     if (p.startsWith("json/")) return false;
+    // 片段由 fragment-assembler 按 mtime 热更新，改片段刷新生效，不重启
     if (p.includes("public/fragments/") || p.startsWith("fragments/")) return false;
 
     // 运行态清单（源码注释自动生成）
@@ -310,8 +312,8 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
       _log(`检测到变更: ${filename}`);
       scheduleRestart();
     });
-    // 递归监控 server/ 子目录（routes/ lib/ utils/ public/ services/）
-    for (const sub of ["routes", "lib", "utils", "services", "public"]) {
+    // 递归监控 server/ 下的代码目录（三项目目录布局不同，取并集；不存在的目录 watchRecursive 会跳过）
+    for (const sub of ["config", "data", "framework", "infra", "lib", "routes", "tool", "update", "utils", "services", "public"]) {
       watchRecursive(path.join(SERVER_DIR, sub));
     }
   }
@@ -399,13 +401,21 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
       return;
     }
     const repo = (cfg && cfg.githubRepo) || defaultRepo;
-    const branch = (cfg && cfg.githubBranch) || "main";
+    const configuredBranch = (cfg && cfg.githubBranch) || "";
     const token = (cfg && cfg.githubToken) || "";
     if (!repo) {
       lastCheck = { time: Date.now(), result: "error", message: "未配置 githubRepo" };
       _log("github 模式检查更新: 未配置 githubRepo");
       return;
     }
+    // 未配置分支时不写死 main：先问仓库的默认分支再递归一次（cfg 已带上 githubBranch）。
+    // 否则默认分支不是 main 的仓库（本项目的部署端就是 android）会直接 422。
+    if (!configuredBranch) {
+      return getGitHubDefaultBranch(repo, token)
+        .then((b) => checkGitHubUpdate(Object.assign({}, cfg, { githubBranch: b || "main" })))
+        .catch(() => checkGitHubUpdate(Object.assign({}, cfg, { githubBranch: "main" })));
+    }
+    const branch = configuredBranch;
     _log(`github 模式检查更新: ${repo}@${branch}`);
     const state = readState();
     // 返回这个 Promise：定时调度器要等异步链路落定后才统计成功/失败（退避依据）；
@@ -450,7 +460,7 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
       _log(`github 检测到新版本: ${fmtVersion(state)} → ${newSha.slice(0, 8)}${newDate ? " (" + fmtDateCn(newDate) + " 北京时间)" : ""}`);
       // 必须 return：调度器的 settle() 靠这个 Promise 落定后才读 lastCheck.result 决定成败。
       // 不 return 时外层 Promise 会在下载/解压尚未完成时立即 resolve，
-      // 此时 lastCheck 还是上一轮的值（首次运行为 undefined）⇒ 被判 error ⇒ 白退避 6000s。
+      // 此时 lastCheck 还是上一轮的值 ⇒ 被判 error ⇒ 白退避。
       return applyGitHubUpdate(repo, branch, token, newSha).then(() => {
         saveState({ lastSha: newSha, lastCommitDate: newDate, updatedAt: Date.now() });
         const msg = `已更新到 ${newSha.slice(0, 8)}（${fmtDateCn(newDate)} 北京时间），2 秒后重启`;
@@ -481,6 +491,22 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
     const bj = new Date(d.getTime() + 8 * 3600 * 1000);
     const p = (n) => String(n).padStart(2, "0");
     return `${bj.getUTCFullYear()}-${p(bj.getUTCMonth() + 1)}-${p(bj.getUTCDate())} ${p(bj.getUTCHours())}:${p(bj.getUTCMinutes())}`;
+  }
+
+  /** 查仓库默认分支（未显式配置 githubBranch 时用；避免写死 main 导致非 main 仓库 422） */
+  function getGitHubDefaultBranch(repo, token) {
+    const url = `https://api.github.com/repos/${repo}`;
+    const headers = {
+      "User-Agent": projectName,
+      "Accept": "application/vnd.github+json"
+    };
+    if (token) headers["Authorization"] = "token " + token;
+    return httpsGet(url, headers).then((buf) => {
+      try {
+        const j = JSON.parse(buf.toString("utf8"));
+        return (j && j.default_branch) || "";
+      } catch (_) { return ""; }
+    });
   }
 
   /** 查仓库指定分支最新 commit 的 sha + 提交时间（api.github.com Commits API） */
@@ -578,10 +604,8 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
   /** 找到系统 tar（github 模式解压用）
    *
    *  探测顺序：环境变量覆盖 → PATH → 平台标准路径；都不行就显式报错并给修复建议。
-   *  2026-11-26：去掉原先写死的两条 Git for Windows 默认安装目录候选——
-   *  那是「猜安装位置」，用户装到非默认盘/绿色版就失效，且新版本根本不带 tar。
-   *  Git for Windows 安装时本就会把 tar 加进 PATH，因此走 PATH 即可；
-   *  PATH 里没有的非常规部署，用 AUTO_UPDATE_TAR 指定。
+   *  不写死 Git for Windows 的默认安装目录（猜位置：用户装非默认盘/绿色版就失效），
+   *  Git for Windows 安装时会把 tar 加进 PATH，PATH 里没有的部署用 AUTO_UPDATE_TAR 指定。
    */
   function findTar() {
     /** 探测某个候选是否真的能跑（只看 --version 是否成功） */
@@ -674,11 +698,10 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
 
   /** 零依赖 HTTPS GET，跟随 301/302（最多 5 跳），返回 Buffer
    *
-   *  token 失效自动回退匿名（2026-11-26）：公开仓库匿名读是通的，但配了过期/作废的
+   *  token 失效自动回退匿名：公开仓库匿名读是通的，但配了过期/作废的
    *  githubToken 时反而读不到，且两层状态码不一样——
    *    · api.github.com 带无效 token → 401
    *    · codeload.github.com 带无效 token → 404（内容域名不暴露仓库是否存在）
-   *  实测同一 tarball URL：不带 token 200 / 带无效 token 404。
    *  因此带 Authorization 收到 401/403/404 时，去掉该头重试一次；只回退一次，避免无谓循环。
    *  API 层真正的 404（仓库/分支不存在）也会多走一次匿名，结果仍是 404，无副作用。
    */
