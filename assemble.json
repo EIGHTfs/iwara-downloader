@@ -74,7 +74,6 @@
     "lib/cjs-bootstrap.cjs": "server/lib/cjs-bootstrap.cjs",
     "templates/js/boot.cjs": "server/boot.cjs",
     "lib/start.sh": "start.sh",
-    "templates/js/auto-update-card.js": "server/public/auto-update-card.js",
     "templates/_downloader/html/index.html": "server/public/index.html",
     "templates/_downloader/html/login.html": "server/public/login.html",
     "templates/_downloader/js/login.js": "server/public/login.js",

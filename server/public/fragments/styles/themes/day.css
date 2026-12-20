@@ -15,4 +15,12 @@
   --success: #16a34a;
   --fail: #dc2626;
   --warn: #d97706;
+  /* ---- 语义别名：通用 Web 组件（如 auto-update-settings）用 --accent/--ok/--danger 等
+     通用名，本主题的命名是 --primary/--success/--fail。这里做一层映射，让组件能跟随
+     本主题配色（不定义时会落到组件的 Lumigather 紫色 fallback，与蓝白主题不搭）。 ---- */
+  --accent: var(--primary);
+  --ok: var(--success);
+  --danger: var(--fail);
+  --surface: var(--card);
+  --radius: 12px;
 }
