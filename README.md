@@ -1,6 +1,6 @@
 # iwara-downloader
 
-> 从 [Iwara](https://www.iwara.tv) 搜索、解析并下载视频的零依赖 Node.js 服务：单进程、无 npm 依赖、自带网页界面与本地播放页。
+> 从 [Iwara](https://www.iwara.tv) 搜索、解析并下载视频的 Node.js 服务：单进程、运行时依赖仅 fflate（启动脚本自动安装）、自带网页界面与本地播放页。
 
 
 ### npx 运行

@@ -14,6 +14,19 @@ const markerManifest = require("./marker-manifest");
 const { detectTool } = require("../tool/tool-detect.js");
 
 const MARKER = "//userdata-manifest.json";
+
+// 2026-12-21：zip/unzip 二进制优先（旧行为不变）；二进制不可用/不可执行（ENOENT/EACCES/EPERM）时
+//   回退到纯 JS 实现（fflate）。DATA_BACKUP_FORCE_JS=1 可强制走 JS 回退（排障/测试用）。
+let _fflateState; // undefined=还没试过 / null=没装 / object=已加载
+function loadFflate() {
+  if (_fflateState !== undefined) return _fflateState;
+  try { _fflateState = require("fflate"); } catch (_) { _fflateState = null; }
+  return _fflateState;
+}
+function forceJsBackup() { return process.env.DATA_BACKUP_FORCE_JS === "1"; }
+function isToolUnavailable(err) {
+  return !!(err && (err.code === "ENOENT" || err.code === "EACCES" || err.code === "EPERM"));
+}
 const MANIFEST_NAME = "userdata-manifest.json";
 const ZIP_MAX_BUFFER = 512 * 1024 * 1024;
 
@@ -108,24 +121,75 @@ async function exportZip(ctx) {
   const manifest = generateManifest(ctx);
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), ctx.appName + "-backup-"));
   const zipPath = path.join(tmpDir, ctx.appName + "-userdata.zip");
-  const files = collectFiles(ctx, manifest);
-  await fsp.writeFile(path.join(tmpDir, MANIFEST_NAME), JSON.stringify(manifest, null, 2) + "\n", "utf8");
-  // 逐文件复制改为异步：文件数可达数百，同步 IO 会把事件循环整段占满
-  for (const rel of files) {
-    const src = path.join(ctx.appRoot, rel);
-    const dst = path.join(tmpDir, rel);
-    await fsp.mkdir(path.dirname(dst), { recursive: true });
-    await fsp.copyFile(src, dst);
+  try {
+    const files = collectFiles(ctx, manifest);
+    await fsp.writeFile(path.join(tmpDir, MANIFEST_NAME), JSON.stringify(manifest, null, 2) + "\n", "utf8");
+    // 逐文件复制改为异步：文件数可达数百，同步 IO 会把事件循环整段占满
+    for (const rel of files) {
+      const src = path.join(ctx.appRoot, rel);
+      const dst = path.join(tmpDir, rel);
+      await fsp.mkdir(path.dirname(dst), { recursive: true });
+      await fsp.copyFile(src, dst);
+    }
+    // 二进制优先（旧行为）；不可用 → 回退纯 JS（fflate）
+    const viaBinary = forceJsBackup() ? null : await zipWithBinary(ctx, tmpDir, zipPath, files);
+    if (viaBinary) return viaBinary;
+    return zipWithFflate(tmpDir, files);
+  } finally {
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
   }
+}
+
+function zipWithBinary(ctx, tmpDir, zipPath, files) {
   return new Promise((resolve, reject) => {
     const args = ["-r", "-q", zipPath, MANIFEST_NAME].concat(files);
     execFile(findTool(ctx, "zip"), args, { cwd: tmpDir, maxBuffer: ZIP_MAX_BUFFER }, (err) => {
-      const cleanup = () => { try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {} };
-      if (err) { cleanup(); return reject(err); }
-      try { const buf = fs.readFileSync(zipPath); cleanup(); resolve(buf); }
-      catch (readErr) { cleanup(); reject(readErr); }
+      if (err) {
+        // 二进制不可用（没装/不可执行）→ null 交给回退；其它错误（zip 本身失败）照常抛
+        if (isToolUnavailable(err)) return resolve(null);
+        return reject(err);
+      }
+      try { resolve(fs.readFileSync(zipPath)); } catch (readErr) { reject(readErr); }
     });
   });
+}
+
+function zipWithFflate(tmpDir, files) {
+  const fflate = loadFflate();
+  if (!fflate) throw new Error("未找到可用的 zip 命令，且未安装 fflate 依赖（npm install 后可回退）");
+  const entries = {};
+  entries[MANIFEST_NAME] = new Uint8Array(fs.readFileSync(path.join(tmpDir, MANIFEST_NAME)));
+  for (const rel of files) entries[rel] = new Uint8Array(fs.readFileSync(path.join(tmpDir, rel)));
+  return Buffer.from(fflate.zipSync(entries, { level: 6 }));
+}
+
+function unzipWithBinary(ctx, zipPath, outDir) {
+  return new Promise((resolve, reject) => {
+    execFile(findTool(ctx, "unzip"), ["-o", "-q", zipPath, "-d", outDir], { maxBuffer: ZIP_MAX_BUFFER }, (err) => {
+      if (err) {
+        if (isToolUnavailable(err)) return resolve(false);
+        return reject(err);
+      }
+      resolve(true);
+    });
+  });
+}
+
+function unzipWithFflate(zipPath, outDir) {
+  const fflate = loadFflate();
+  if (!fflate) throw new Error("未找到可用的 unzip 命令，且未安装 fflate 依赖（npm install 后可回退）");
+  const entries = fflate.unzipSync(new Uint8Array(fs.readFileSync(zipPath)));
+  const baseAbs = path.resolve(outDir) + path.sep;
+  for (const [name, data] of Object.entries(entries)) {
+    const rel = String(name).replace(/\\/g, "/");
+    if (!rel || rel.endsWith("/")) continue;                       // 目录条目（写文件时自动建目录）
+    if (rel.startsWith("/") || /^[a-zA-Z]:/.test(rel)) continue;   // 绝对路径 / 盘符 → 丢弃
+    if (rel.split("/").includes("..")) continue;                   // 路径穿越 → 丢弃
+    const dst = path.resolve(outDir, rel);
+    if (!dst.startsWith(baseAbs)) continue;                        // 解析后仍须在 outDir 内
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.writeFileSync(dst, Buffer.from(data));
+  }
 }
 
 function importZip(ctx, zipPath) {
@@ -133,14 +197,17 @@ function importZip(ctx, zipPath) {
   const outDir = path.join(tmpDir, "out");
   let manifest = null;
   try { manifest = readManifest(ctx); } catch (_) { /* 无清单，用 zip 内的 */ }
-  return new Promise((resolve, reject) => {
-    execFile(findTool(ctx, "unzip"), ["-o", "-q", zipPath, "-d", outDir], { maxBuffer: ZIP_MAX_BUFFER }, (err) => {
-      const cleanup = () => { try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {} };
-      if (err) { cleanup(); return reject(err); }
-      try { const result = restoreFromDir(ctx, outDir, manifest); cleanup(); resolve(result); }
-      catch (restoreErr) { cleanup(); reject(restoreErr); }
-    });
-  });
+  return (async () => {
+    try {
+      fs.mkdirSync(outDir, { recursive: true });
+      // 二进制优先（旧行为）；不可用 → 回退纯 JS（fflate）
+      const viaBinary = forceJsBackup() ? false : await unzipWithBinary(ctx, zipPath, outDir);
+      if (!viaBinary) unzipWithFflate(zipPath, outDir);
+      return restoreFromDir(ctx, outDir, manifest);
+    } finally {
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+    }
+  })();
 }
 
 function restoreFromDir(ctx, outDir, manifest) {

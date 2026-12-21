@@ -21,6 +21,9 @@
     "prepublishOnly": "node scripts/prepublish-guard.js",
     "verify:pack": "bash scripts/verify-pack.sh"
   },
+  "dependencies": {
+    "fflate": "0.8.4"
+  },
   "author": "EIGHTfs",
   "license": "MIT",
   "repository": {

@@ -47,10 +47,8 @@ tool/ffmpeg-bin
 tool/ffprobe-bin
 tool/ffmpeg-lib/
 
-# 零依赖：不写 package.json / lock
-# 零依赖项目本不需要依赖清单；但发布到 npm 必须有 package.json（bin/files/engines 等元信息），
-# 故只忽略 lock 文件，package.json 入库（不含 dependencies 字段，实现仍零依赖）。
-package-lock.json
+# 2026-12-21：不再要求零依赖（运行时依赖 fflate，供 zip/unzip 二进制的纯 JS 回退）。
+# package-lock.json 入库 —— start.sh 的 npm ci --omit=dev 依赖它保证可重现安装。
 yarn.lock
 pnpm-lock.yaml
 bun.lock
