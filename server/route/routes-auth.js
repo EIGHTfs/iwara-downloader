@@ -21,7 +21,7 @@ function appVersion() {
 }
 
 module.exports = function register(api) {
-  const { route, routePublic, sendJson, readBody, cfg, auth, setSessionCookie } = api;
+  const { route, routePublic, sendJson, readBody, cfg, auth, setSessionCookie, clearSessionCookie } = api;
 
   // 会话有效期：勾选「记住此设备」签长会话（默认 720h/30 天），
   // 不勾沿用 config.sessionHours（默认 72h/3 天）。登录页默认勾选。
@@ -57,7 +57,9 @@ module.exports = function register(api) {
   // POST /api/logout
   routePublic("POST", "/api/logout", (req, res) => {
     auth.destroySession(auth.extractToken(req));
-    res.setHeader("Set-Cookie", `${auth.cookieName()}=; Path=/; HttpOnly; Max-Age=0`);
+    // 2026-12-21：清 cookie 统一走框架层 auth.clearSessionCookie（带 SameSite=Lax）；
+    //   原先内联 Set-Cookie 缺 SameSite=Lax，与 auth.js 的清 cookie 实现不一致。
+    clearSessionCookie(res);
     return sendJson(res, { ok: true }, 200);
   });
 

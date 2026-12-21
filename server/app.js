@@ -242,7 +242,7 @@ const routePublic = registry.routePublic;
 const api = {
   route, routePublic,
   sendJson, readBody, parseCredentialText,
-  setSessionCookie, requireAuth, publicSettings,
+  setSessionCookie, clearSessionCookie, requireAuth, publicSettings,
   streamLocalVideo, playHint, serveStatic,
   cfg, auth, iwaraApi, downloader, search, searchDateRange, dataBackup, autoUpdate,
   videoIndex, renameFiles, deviceCheck, thumbCache, profileIndex, likeState,
