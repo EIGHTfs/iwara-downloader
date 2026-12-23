@@ -594,7 +594,8 @@ loggedTest(log, "真实 handler 响应逐一比对契约（57 端点）并执行
     assert.equal(loginNoPassword.parsed.noPassword, true);
     assert.equal(loginNoPassword.parsed.cookieName, SESSION_COOKIE_NAME);
   }
-  await callEndpoint("settings.get", authed, "GET", "/api/settings");
+  const settingsGet = await callEndpoint("settings.get", authed, "GET", "/api/settings");
+  if (settingsGet && settingsGet.parsed) assert.equal("autoUpdate" in settingsGet.parsed.settings, false);
   const settingsSaved = await callEndpoint("settings.post", authed, "POST", "/api/settings", {
     body: { concurrency: 5, playPublic: true, downloadPath: SANDBOX_VIDEOS, autoLike: "true", downloadToggles: { video: true, json: "false" } },
   });
@@ -643,9 +644,8 @@ loggedTest(log, "真实 handler 响应逐一比对契约（57 端点）并执行
   await callEndpoint("like.delete", authed, "DELETE", "/api/like", { query: { id: VIDEO_ID } });
   await callEndpoint("follow.post", authed, "POST", "/api/follow", { body: { userId: "u1", username: "author" } });
   await callEndpoint("likedState.afterFollow", authed, "GET", "/api/liked-state");
-  // 已知 bug：like-state 未导出 markUnfollowed → 200 ok:false（契约已如实声明）
   const followDelete = await callEndpoint("follow.delete", authed, "DELETE", "/api/follow", { query: { userId: "u1" } });
-  if (followDelete && followDelete.parsed) assert.equal(followDelete.parsed.ok, false);
+  if (followDelete && followDelete.parsed) { assert.equal(followDelete.parsed.ok, true); assert.equal(followDelete.parsed.userId, "u1"); }
   await callEndpoint("following.page", authed, "GET", "/api/following", { query: { limit: "50" } });
   stubMode.listFollowing = "throw";
   await callEndpoint("following.error", authed, "GET", "/api/following", { query: { limit: "50" } });
@@ -699,14 +699,15 @@ loggedTest(log, "真实 handler 响应逐一比对契约（57 端点）并执行
   await new Promise((resolve) => originalSetTimeout(resolve, 120));
   await callEndpoint("searchStatus.loaded", authed, "GET", "/api/search-status");
   await callEndpoint("search.stop", authed, "POST", "/api/search/stop", { body: {} });
-  // 已知 bug：search/import 路由用了未定义的 jsonlStore（app.js 外层 catch → 500）
-  const searchImport = await callEndpoint("search.import", authed, "POST", "/api/search/import", { body: { json: "{}" } }, 500);
-  if (searchImport && searchImport.parsed) assert.match(searchImport.parsed.error, /jsonlStore/);
+  const searchImportBad = await callEndpoint("search.import.badShape", authed, "POST", "/api/search/import", { body: { json: "{}" } }, 400);
+  if (searchImportBad && searchImportBad.parsed) assert.match(searchImportBad.parsed.error, /找不到记录数组/);
   const sampleRecord = {
     id: VIDEO_ID, title: "标题", user: { id: "u1", username: "author", name: "作者", following: false },
     file: { id: "f1", name: "v.mp4", size: 100 }, thumbnail: 0, createdAt: "2025-01-01T00:00:00Z",
     rating: "general", liked: false, numLikes: 3, tags: ["tag1"], isNsfw: false,
   };
+  const searchImportOk = await callEndpoint("search.import.ok", authed, "POST", "/api/search/import", { body: { json: JSON.stringify([sampleRecord]) } });
+  if (searchImportOk && searchImportOk.parsed) assert.equal(searchImportOk.parsed.ok, true);
   await callEndpoint("search.save", authed, "POST", "/api/search/save", { body: { results: [sampleRecord] } });
   await callEndpoint("searchCache.loaded", authed, "GET", "/api/search/cache");
   await callEndpoint("search.export", authed, "GET", "/api/search/export");

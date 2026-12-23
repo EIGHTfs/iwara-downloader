@@ -4,6 +4,10 @@
 // ============================================================
 "use strict";
 
+// 2026-12-23：import 路由用到了 jsonlStore（parseAnyJson/pickRecordArray）但此前没 require →
+//   ReferenceError 被外层 catch 成 500，导入功能完全不可用。补上。
+const jsonlStore = require("../lib/jsonl-store");
+
 module.exports = function register(api) {
   const { route, sendJson, readBody, search, searchDateRange } = api;
 

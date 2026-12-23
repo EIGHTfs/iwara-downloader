@@ -22,7 +22,7 @@
 | `POST /api/change-password` | login（需会话 Cookie） | 200 / 400 / 403 | 设置/修改访问密码（长度 <4 → 400） |
 | `POST /api/token` | login（需会话 Cookie） | 200 / 400 | 单独保存 iwaraToken（refresh_token，配合油猴凭证获取器推送；与 Cookie 同样用于登录） |
 | `GET /api/aria2-device` | login（需会话 Cookie） | 200 | 检测 aria2 路径与本服务是否同设备（判断 aria2 能否直接看到下载文件） |
-| `GET /api/settings` | login（需会话 Cookie） | 200 | 读取脱敏站点配置（剔除 4 类明文凭据，改给 hasCookie/hasToken/hasAria2Token） |
+| `GET /api/settings` | login（需会话 Cookie） | 200 | 读取脱敏站点配置：剔除 4 类明文凭据（改给 hasCookie/hasToken/hasAria2Token）与 autoUpdate 块（该块含 githubToken；其对外视图走 /api/auto-update/status，只回 hasGithubToken） |
 | `POST /api/settings` | login（需会话 Cookie） | 200 / 400 | 保存站点设置（字段白名单，未出现字段不动） |
 | `GET /api/account-check` | login（需会话 Cookie） | 200 | 账号/凭据检测：始终返回 cred 元数据 |
 | `GET /api/cred` | login（需会话 Cookie） | 200 | **明文**回传 iwaraCookie、iwaraToken、iwaraAccessToken（供油猴「注入登录态到浏览器」；仅登录会话 + 局域网场景调用，网页前端不调用） |
@@ -39,7 +39,7 @@
 | `POST /api/search/stop` | login（需会话 Cookie） | 200 | 停止正在跑的搜索任务：置 done、保留已找到结果并写回 search_task/search_cache；无任务/已结束也返回 {ok:true}（幂等） |
 | `GET /api/search/cache` | login（需会话 Cookie） | 200 | 读 json/search_cache |
 | `POST /api/search/clear` | login（需会话 Cookie） | 200 | 删除 search_cache |
-| `POST /api/search/import` | login（需会话 Cookie） | 500 | 导入搜索记录（支持 JSON/JSONL 文本、JSON 数组、{results/records:[…]}） |
+| `POST /api/search/import` | login（需会话 Cookie） | 200 / 400 | 导入搜索记录（支持 JSON/JSONL 文本、JSON 数组、{results/records:[…]}） |
 | `POST /api/search/save` | login（需会话 Cookie） | 200 | 把当前搜索结果列表规范化后覆盖写入 search_cache |
 | `GET /api/search/export` | login（需会话 Cookie） | 200 | 导出搜索缓存为 JSONL 附件：首行 meta {_:"meta",schema:2,kind:"search-records",可选 startDate/endDate/contentFilter/queryTime/count/updatedAt}，每行一条 NormalizedVideo 记录；缓存形状未知时整份放进一行绝不丢数据 |
 | `GET /api/data/export` | login（需会话 Cookie） | 200 / 500 | 导出用户数据为 zip（fflate 纯 JS 回退或 zip 二进制；清单 userdata-manifest |
@@ -570,7 +570,7 @@
 ## GET /api/settings
 
 - 鉴权：`login`（login（需会话 Cookie））
-- 说明：读取脱敏站点配置（剔除 4 类明文凭据，改给 hasCookie/hasToken/hasAria2Token）。settings 形态见 PublicSettings（对 config.json 非白名单透传，可能含额外键）。
+- 说明：读取脱敏站点配置：剔除 4 类明文凭据（改给 hasCookie/hasToken/hasAria2Token）与 autoUpdate 块（该块含 githubToken；其对外视图走 /api/auto-update/status，只回 hasGithubToken）。settings 形态见 PublicSettings（对 config.json 非白名单透传，可能含额外键）。
 
 **响应**
 
@@ -946,7 +946,7 @@
 ## DELETE /api/follow
 
 - 鉴权：`login`（login（需会话 Cookie））
-- 说明：取消关注。缺 userId → 400；**当前实现必现 200 ok:false**：`server/routes/like.js:91` 调用 `likeState.markUnfollowed`，但 `server/lib/like-state.js` 的 module.exports 漏了它（函数已定义未导出）→ TypeError 被 catch 成 200 ok:false+error；且 `unfollowUser` 已在上一步发出（远端已取关、本地状态没删）。补齐导出后成功形状为 {ok:true,userId}。
+- 说明：取消关注。缺 userId → 400；成功 → 200 {ok:true,userId}；上游失败 → 200 {ok:false,error}。
 
 **查询参数**
 
@@ -964,7 +964,7 @@
 |---|---|---|---|
 | `ok` | boolean | 是 |  |
 | `error` | string | 否 |  |
-| `userId` | string | 否 | 成功时回传（当前 bug 修复后才出现） |
+| `userId` | string | 否 | 成功时回传 |
 
 #### 400
 
@@ -1089,7 +1089,7 @@
 ## POST /api/search/import
 
 - 鉴权：`login`（login（需会话 Cookie））
-- 说明：导入搜索记录（支持 JSON/JSONL 文本、JSON 数组、{results/records:[…]}）。**当前实现必现 HTTP 500**：`server/routes/search.js:54-55` 用了 `jsonlStore` 但该路由文件既没 require 也没从 api 解构（app.js 的 api 也没有它）→ 任何进入解析的请求都抛 ReferenceError，被 app.js 外层 catch 成 500 {ok:false,error:"jsonlStore is not defined"}。修复（补 require ../lib/jsonl-store.js）后预期：找不到记录数组 → 400 error；导入成功 → 200 {ok:true,added,replaced,total}；无有效记录 → 200 {ok:false,error}。
+- 说明：导入搜索记录（支持 JSON/JSONL 文本、JSON 数组、{results/records:[…]}）。找不到记录数组 → 400 {ok:false,error}；导入成功 → 200 {ok:true,added,replaced,total}；解析到但无有效记录 → 200 {ok:false,error}。
 
 **请求体**
 
@@ -1102,10 +1102,22 @@
 
 **响应**
 
-#### 500
+#### 200
 
 - 类型：`object`
-- 说明：当前必现：ReferenceError: jsonlStore is not defined
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `ok` | boolean | 是 |  |
+| `added` | number | 否 |  |
+| `replaced` | number | 否 |  |
+| `total` | number | 否 |  |
+| `error` | string | 否 |  |
+
+#### 400
+
+- 类型：`object`
+- 说明：请求体里找不到记录数组
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|

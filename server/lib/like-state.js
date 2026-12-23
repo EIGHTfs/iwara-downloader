@@ -162,6 +162,7 @@ module.exports = {
   markFollowed,
   markLikedBatch,
   markFollowedBatch,
+  markUnfollowed,
   isLiked,
   isFollowing,
   likedIdSet,

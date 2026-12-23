@@ -882,7 +882,7 @@ export type ApiPostFollowResponse = {
 export type ApiDeleteFollowResponse = {
   ok: boolean;
   error?: string;
-  /** 成功时回传（当前 bug 修复后才出现） */
+  /** 成功时回传 */
   userId?: string;
 };
 
@@ -914,6 +914,15 @@ export type ApiGetSearchCacheResponse = {
 /** POST /api/search/clear → 200 */
 export type ApiPostSearchClearResponse = {
   ok: true;
+};
+
+/** POST /api/search/import → 200 */
+export type ApiPostSearchImportResponse = {
+  ok: boolean;
+  added?: number;
+  replaced?: number;
+  total?: number;
+  error?: string;
 };
 
 /** POST /api/search/save → 200 */
@@ -1018,4 +1027,4 @@ export type ApiPostAutoUpdateRestartResponse = {
   message: string;
 };
 
-// 以上：$defs 39 个 + 端点 200 响应 49 个
+// 以上：$defs 39 个 + 端点 200 响应 50 个

@@ -165,7 +165,8 @@ function requireAuth(req) {
 }
 
 function publicSettings(c) {
-  const { passwordHash, passwordSalt, iwaraCookie, iwaraToken, iwaraAccessToken, aria2Token, ...safe } = c;
+  // autoUpdate 块含 githubToken；其对外视图由 /api/auto-update/status 单独给（剥离 token，只回 hasGithubToken）
+  const { passwordHash, passwordSalt, iwaraCookie, iwaraToken, iwaraAccessToken, aria2Token, autoUpdate, ...safe } = c;
   return Object.assign({}, safe, {
     hasCookie: !!(iwaraCookie && String(iwaraCookie).trim()),
     hasToken: !!(iwaraToken && String(iwaraToken).trim()),

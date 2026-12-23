@@ -2513,7 +2513,7 @@
       "method": "GET",
       "path": "/api/settings",
       "auth": "login",
-      "description": "读取脱敏站点配置（剔除 4 类明文凭据，改给 hasCookie/hasToken/hasAria2Token）。settings 形态见 PublicSettings（对 config.json 非白名单透传，可能含额外键）。",
+      "description": "读取脱敏站点配置：剔除 4 类明文凭据（改给 hasCookie/hasToken/hasAria2Token）与 autoUpdate 块（该块含 githubToken；其对外视图走 /api/auto-update/status，只回 hasGithubToken）。settings 形态见 PublicSettings（对 config.json 非白名单透传，可能含额外键）。",
       "responses": {
         "200": {
           "type": "object",
@@ -3292,7 +3292,7 @@
       "method": "DELETE",
       "path": "/api/follow",
       "auth": "login",
-      "description": "取消关注。缺 userId → 400；**当前实现必现 200 ok:false**：`server/routes/like.js:91` 调用 `likeState.markUnfollowed`，但 `server/lib/like-state.js` 的 module.exports 漏了它（函数已定义未导出）→ TypeError 被 catch 成 200 ok:false+error；且 `unfollowUser` 已在上一步发出（远端已取关、本地状态没删）。补齐导出后成功形状为 {ok:true,userId}。",
+      "description": "取消关注。缺 userId → 400；成功 → 200 {ok:true,userId}；上游失败 → 200 {ok:false,error}。",
       "query": {
         "type": "object",
         "properties": {
@@ -3317,7 +3317,7 @@
             },
             "userId": {
               "type": "string",
-              "description": "成功时回传（当前 bug 修复后才出现）"
+              "description": "成功时回传"
             }
           },
           "required": [
@@ -3523,7 +3523,7 @@
       "method": "POST",
       "path": "/api/search/import",
       "auth": "login",
-      "description": "导入搜索记录（支持 JSON/JSONL 文本、JSON 数组、{results/records:[…]}）。**当前实现必现 HTTP 500**：`server/routes/search.js:54-55` 用了 `jsonlStore` 但该路由文件既没 require 也没从 api 解构（app.js 的 api 也没有它）→ 任何进入解析的请求都抛 ReferenceError，被 app.js 外层 catch 成 500 {ok:false,error:\"jsonlStore is not defined\"}。修复（补 require ../lib/jsonl-store.js）后预期：找不到记录数组 → 400 error；导入成功 → 200 {ok:true,added,replaced,total}；无有效记录 → 200 {ok:false,error}。",
+      "description": "导入搜索记录（支持 JSON/JSONL 文本、JSON 数组、{results/records:[…]}）。找不到记录数组 → 400 {ok:false,error}；导入成功 → 200 {ok:true,added,replaced,total}；解析到但无有效记录 → 200 {ok:false,error}。",
       "body": {
         "type": [
           "object",
@@ -3545,7 +3545,30 @@
         }
       },
       "responses": {
-        "500": {
+        "200": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "added": {
+              "type": "number"
+            },
+            "replaced": {
+              "type": "number"
+            },
+            "total": {
+              "type": "number"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ok"
+          ]
+        },
+        "400": {
           "type": "object",
           "properties": {
             "ok": {
@@ -3563,7 +3586,7 @@
             "ok",
             "error"
           ],
-          "description": "当前必现：ReferenceError: jsonlStore is not defined"
+          "description": "请求体里找不到记录数组"
         }
       }
     },
