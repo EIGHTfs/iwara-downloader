@@ -19,7 +19,13 @@
   "scripts": {
     "start": "node bin/iwara-downloader.js",
     "prepublishOnly": "node scripts/prepublish-guard.js",
-    "verify:pack": "bash scripts/verify-pack.sh"
+    "verify:pack": "bash scripts/verify-pack.sh",
+    "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "@types/node": "26.6.12"
   },
   "dependencies": {
     "fflate": "0.8.4"

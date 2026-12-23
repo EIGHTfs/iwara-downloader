@@ -1,0 +1,27 @@
+// 后端/测试的类型检查（只检查不产出）。
+//
+// 存量 JS 照旧直接跑：checkJs 关掉 —— 存量代码没有类型标注，全局开会爆几百条；
+// 想检查某个文件，就在它首行加 `// @ts-check`，逐文件增量启用。
+// 新写的后端文件用 .ts —— Node 22 原生 strip-types 直接运行（不需要编译），
+// 所以这里也是 noEmit，只做静态检查。
+// 服务端与测试都是 CommonJS，所以模块体系用 nodenext（TS 会按 package.json 无 type 字段判成 CJS）。
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2022",
+    "skipLibCheck": true,
+    // .ts 文件之间的相对导入要写 .ts 扩展名（Node 原生运行要求），这里放行
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "server/**/*.js",
+    "server/**/*.ts",
+    "test/**/*.cjs",
+    "shared/**/*.d.ts"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "description": "iwara HTTP API 契约 —— 字段名/类型/可空/隐含语义只在这里定义，不要在注释和文档里各写一遍。test/api-contract.test.cjs 用真实 handler 响应校验本文件（真实响应键 ⊆ 契约键集合、required 都在、类型/可空匹配）。改端点字段必须同批改这里，门禁会红。",
+  "schema": {
+    "note": "JSON Schema 子集：type（string|number|boolean|object|array|null）、properties、required（字段名数组）、items、enum、$ref（#/$defs/<名>）、nullable:true（允许 null）。对象默认闭集（additionalProperties 缺省 false）：真实响应里出现契约未声明的键，门禁判失败；确实开放的对象显式写 additionalProperties: true 并在 description 说明为什么。",
+    "statusCodes": "responses 的键是 HTTP 状态码（\"200\"、\"400\"…）。"
+  },
+  "$defs": {},
+  "endpoints": {}
+}
