@@ -1,5 +1,5 @@
 // iwara-downloader 前端 liked badge 渲染验证（jsdom 执行真实 app.js）
-// 用法: NODE_PATH=<jsdom所在node_modules> node verify-liked-badge.js <app.js 路径 | 默认 ../server/public/app.js>
+// 用法: NODE_PATH=<jsdom所在node_modules> node verify-liked-badge.js <app.js 路径 | 默认 ../web/app.js>
 // 依赖: jsdom（仅在验证环境 .pwviewer/node_modules，项目零依赖不入库）
 // 覆盖: 装配后 index.html → 真实 app.js → /api/liked-state 真实链路 → resultItemHtml 四态 badge
 // 原理: stub fetch 的 /api/liked-state 返回测试数据，走 init→ensureLikedMeta→refreshLikedMeta
@@ -23,7 +23,7 @@ async function main() {
     return fetch(BASE + url, Object.assign({}, opts)).then((res) => ({ ok: res.ok, status: res.status, json: () => res.json() }));
   };
 
-  const appjs = fs.readFileSync(process.argv[2] || "../server/public/app.js", "utf8");
+  const appjs = fs.readFileSync(process.argv[2] || "../web/app.js", "utf8");
   win.eval(appjs + "\n;window.__E = { renderOne: resultItemHtml, meta: () => ({ liked: Array.from(likedMeta.liked), followed: Array.from(likedMeta.followed) }) };");
   await new Promise((res) => setTimeout(res, 1500)); // 等 init() 的 ensureLikedMeta 完成
 

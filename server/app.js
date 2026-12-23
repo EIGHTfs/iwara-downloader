@@ -30,7 +30,6 @@ auth.startCleanup();
 const iwaraApi = require("./lib/iwara-api");
 const downloader = require("./lib/downloader");
 const search = require("./lib/search-cache");
-const { createFragmentAssembler } = require("./assemble/fragment-assembler");
 const searchDateRange = require("./search/search-date-range.cjs");
 const { createRegistry } = require("./route/route-registry");
 // 用户数据备份/恢复：走框架层通用工厂（createBackup），项目只传配置
@@ -50,34 +49,8 @@ const likeState = require("./lib/like-state");
 
 const { sendJson, readBody, parseCredentialText } = require("./http/http-utils");
 
-// 静态资源根目录：必须在 loadFragmentAssembler() 调用前定义（该函数体引用它，
-// 且第 72 行立即执行，原声明在下方会触发 TDZ ReferenceError）。
-const PUBLIC_DIR = path.join(__dirname, "public");
-
-// ---------- HTML 片段组装（框架能力，项目侧只传参） ----------
-// index.html 由 fragments/ 下的分片拼装（框架 fragment-assembler 提供）；
-// 改分片刷新即生效，不重启服务。品牌占位符 @brand:title/@brand:icon/@brand:logo。
-function loadFragmentAssembler() {
-  const fragDir = path.join(PUBLIC_DIR, "fragments");
-  if (!fs.existsSync(fragDir) || !fs.statSync(fragDir).isDirectory()) return null;
-  const FRAMEWORKS = ["index.html", "style.css", "login.html", "setup.html"];
-  const pages = {};
-  for (const name of FRAMEWORKS) {
-    const f = path.join(PUBLIC_DIR, name);
-    try {
-      if (fs.existsSync(f) && fs.statSync(f).isFile()) pages[name] = f;
-    } catch (_) { /* 忽略 */ }
-  }
-  if (!Object.keys(pages).length) return null;
-  let brand = null;
-  try {
-    // 2026-09-28：brand 从项目根 assemble.json 的 brand 段读取（清单即唯一真相），统一实现见 ./config/brand
-    const { readBrand } = require("./config/brand");
-    brand = readBrand(__dirname);
-  } catch (_) { brand = null; }
-  return createFragmentAssembler({ dir: fragDir, pages: pages, watch: true, brand: brand });
-}
-const fragmentAssembler = loadFragmentAssembler();
+// 静态资源根：2026-12-23 前端搬到项目根 web/（Phase 1/2：前后端分离；服务端不再拼装 HTML 片段）
+const PUBLIC_DIR = path.join(__dirname, "..", "web");
 const { isDeniedBrowseDir, isSystemJunkName } = require("./http/path-safe.js");
 
 const MIME = {
@@ -210,23 +183,6 @@ function serveStatic(req, res, pathname) {
     if (ext === ".html" || ext === ".js" || ext === ".css") headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
     if (ext === ".ico" || ext === ".png") headers["Cache-Control"] = "public, max-age=86400";
     if (req.method === "HEAD") { res.writeHead(200, headers); res.end(); return; }
-    // 片段组装优先：框架文件（index.html / style.css / login.html / setup.html）
-    // 在产物里只保留 @frag 指令骨架，必须经组装器展开。
-    // 判据用「组装清单」而非扩展名 —— 只认 .html 会把 style.css 漏掉，
-    // 浏览器拿到的是指令文本、CSS 等于空文件，页面结构正常但完全失去样式。
-    const rel = path.relative(PUBLIC_DIR, filePath).split(path.sep).join("/");
-    if (fragmentAssembler && fragmentAssembler.list().indexOf(rel) >= 0) {
-      const r = fragmentAssembler.render(rel);
-      if (r && r.ok && r.text != null) {
-        // 版本号由 fragment-assembler 装配时按内容 md5 注入（js/css 都覆盖），
-        // 这里直接输出组装结果。
-        const out = r.text;
-        headers["Content-Length"] = Buffer.byteLength(out);
-        res.writeHead(200, headers);
-        return res.end(out);
-      }
-      if (r && r.error) console.error("[fragments] " + rel + " 组装失败: " + r.error);
-    }
     res.writeHead(200, headers);
     fs.createReadStream(filePath).pipe(res);
   });

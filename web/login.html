@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Downloader · 登录</title>
+<link rel="stylesheet" href="styles/themes/day.css">
+<link rel="stylesheet" href="styles/themes/night.css">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/topbar.css">
+<link rel="stylesheet" href="styles/topbar-badge.css">
+<link rel="stylesheet" href="styles/login-detect.css">
+<link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/result-list.css">
+<link rel="stylesheet" href="styles/progress.css">
+<link rel="stylesheet" href="styles/task-list.css">
+<link rel="stylesheet" href="styles/auth.css">
+<link rel="stylesheet" href="styles/modal.css">
+<link rel="stylesheet" href="styles/row-thumb.css">
+<link rel="stylesheet" href="styles/mobile.css">
+<link rel="stylesheet" href="styles/combo.css">
+<link rel="stylesheet" href="styles/toast.css">
+<link rel="stylesheet" href="styles/diff.css">
+<link rel="stylesheet" href="styles/hud.css">
+<!-- 2026-10-08：登录页也加载主题初始化，跟随上次选择的白天/夜间（此前只有 index.html 加载 → 登录页永远白天，与已选主题不一致） -->
+<script src="theme-init.js"></script>
+</head>
+<body>
+<div class="auth-wrap">
+  <h1><img src="favicon.png" alt="Downloader" style="height:26px;vertical-align:middle"></h1><!-- dsh-skip-residue -->
+  <div class="card">
+    <h2>登录</h2>
+    <input type="password" id="pwd" placeholder="访问密码">
+    <!-- 2026-09-13：记住此设备——勾选后 30 天内免登录（默认勾选） -->
+    <label class="remember-row"><input type="checkbox" id="remember" checked> <span>记住此设备（30 天免登录）</span></label>
+    <button class="primary" id="btn">登录</button>
+    <div class="status" id="status"></div>
+  </div>
+</div>
+<script src="login.js"></script>
+</body>
+</html>

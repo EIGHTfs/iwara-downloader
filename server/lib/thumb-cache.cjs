@@ -153,7 +153,7 @@ function fileIdOf(info) {
 
 // ════════════════════════════════════════════════════════════════
 // 进度条图片预览：雪碧图（N 帧拼一张 <id>-thumb.jpg）+ WebVTT（<id>-thumb.vtt）
-// 配套前端 artplayer-plugin-vtt-thumbnail（server/public/vendor/，官方插件本地化）。
+// 配套前端 artplayer-plugin-vtt-thumbnail（web/vendor/，官方插件本地化）。
 // 与封面（thumbs/<id>.jpg 单帧）独立：-thumb.jpg/-thumb.vtt 是预览产物，不参与封面索引。
 // ════════════════════════════════════════════════════════════════
 

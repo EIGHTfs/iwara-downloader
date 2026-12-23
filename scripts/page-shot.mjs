@@ -5,9 +5,7 @@
 // 用途：改完前端后做「真实渲染自检」——自动登录 + 逐个标签页截图 + 收集前端错误，
 //   而不是只 curl 看 HTML（curl 拿不到 JS 渲染后的页面）。
 //
-// 可选接入方式：在项目 assemble.json 的 files 里加一行
-//   "templates/tools/page-shot.mjs": "scripts/page-shot.mjs"
-//   （不加就不下发；三个下游项目共用同一套 .tab[data-tab] 结构，默认流程直接可用）
+// 位置：<repo>/scripts/page-shot.mjs（三个下游项目共用同一套 .tab[data-tab] 结构，默认流程直接可用）
 //
 // 用法：
 //   node scripts/page-shot.mjs                                  # 自动推导端口 + 自动登录 + 逐标签截图
@@ -68,7 +66,7 @@ if (has("help") || argv.includes("-h")) {
 function findRepoRoot() {
   let dir = path.dirname(new URL(import.meta.url).pathname);
   for (let i = 0; i < 4; i++) {
-    if (fs.existsSync(path.join(dir, "server", "config.json")) || fs.existsSync(path.join(dir, "assemble.json"))) return dir;
+    if (fs.existsSync(path.join(dir, "server", "config.json")) || fs.existsSync(path.join(dir, "start.sh"))) return dir;
     dir = path.resolve(dir, "..");
   }
   return process.cwd();

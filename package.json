@@ -20,7 +20,9 @@
     "start": "node bin/iwara-downloader.js",
     "prepublishOnly": "node scripts/prepublish-guard.js",
     "verify:pack": "bash scripts/verify-pack.sh",
-    "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.json",
+    "build:web": "node scripts/build-web.mjs",
+    "build:web:check": "node scripts/build-web.mjs --check"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
