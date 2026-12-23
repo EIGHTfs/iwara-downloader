@@ -22,7 +22,10 @@
     "verify:pack": "bash scripts/verify-pack.sh",
     "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.json",
     "build:web": "node scripts/build-web.mjs",
-    "build:web:check": "node scripts/build-web.mjs --check"
+    "build:web:check": "node scripts/build-web.mjs --check",
+    "gen:api:types": "node scripts/gen-api-types.mjs",
+    "gen:api:doc": "node scripts/gen-api-doc.mjs --out docs/API字段表.md",
+    "check:api": "node scripts/gen-api-types.mjs --check && node scripts/gen-api-doc.mjs --check docs/API字段表.md && node test/api-contract.test.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
