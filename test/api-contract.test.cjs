@@ -224,14 +224,8 @@ downloader.resumeTask = async () => "running";
 
 // 与 server/app.js 的 api 注入对齐（路由模块通过 api 拿依赖；app.js 不便直接 require——require 即起服务）
 const registry = createRegistry();
-function publicSettings(config) {
-  const { passwordHash, passwordSalt, iwaraCookie, iwaraToken, iwaraAccessToken, aria2Token, ...safe } = config;
-  return Object.assign({}, safe, {
-    hasCookie: !!(iwaraCookie && String(iwaraCookie).trim()),
-    hasToken: !!(iwaraToken && String(iwaraToken).trim()),
-    hasAria2Token: !!(aria2Token && String(aria2Token).trim()),
-  });
-}
+// 用真实模块（server/lib/public-settings.js），不再在测试里复制一份实现（复制品会与真实实现不同步）
+const { publicSettings } = require(path.join(ROOT, "server", "lib", "public-settings.js"));
 function requireAuth(req) {
   const config = cfg.readConfig();
   if (!config.passwordHash) return true;
@@ -595,7 +589,10 @@ loggedTest(log, "真实 handler 响应逐一比对契约（57 端点）并执行
     assert.equal(loginNoPassword.parsed.cookieName, SESSION_COOKIE_NAME);
   }
   const settingsGet = await callEndpoint("settings.get", authed, "GET", "/api/settings");
-  if (settingsGet && settingsGet.parsed) assert.equal("autoUpdate" in settingsGet.parsed.settings, false);
+  if (settingsGet && settingsGet.parsed) {
+    assert.equal("autoUpdate" in settingsGet.parsed.settings, false);
+    assert.deepEqual(collectSecretKeyHits(settingsGet.parsed.settings), [], "settings 不得含凭据类字段（递归）");
+  }
   const settingsSaved = await callEndpoint("settings.post", authed, "POST", "/api/settings", {
     body: { concurrency: 5, playPublic: true, downloadPath: SANDBOX_VIDEOS, autoLike: "true", downloadToggles: { video: true, json: "false" } },
   });
@@ -789,3 +786,17 @@ after(() => {
   for (const { target, name, original } of originalFs.values()) target[name] = original;
   try { fs.rmSync(SANDBOX, { recursive: true, force: true }); } catch (_) { /* 清理失败不影响门禁结论 */ }
 });
+
+// 递归找 settings 响应里的凭据类字段名（应永远为空）。
+function collectSecretKeyHits(value, pathPrefix = "", depth = 0) {
+  const SECRET = new Set(["githubtoken", "token", "accesstoken", "secret", "password", "passwordhash",
+    "passwordsalt", "credential", "credentials", "privatekey", "apikey"]);
+  const hits = [];
+  if (depth > 4 || value === null || typeof value !== "object") return hits;
+  for (const [key, item] of Object.entries(value)) {
+    const p = pathPrefix ? `${pathPrefix}.${key}` : key;
+    if (SECRET.has(String(key).toLowerCase())) hits.push(p);
+    hits.push(...collectSecretKeyHits(item, p, depth + 1));
+  }
+  return hits;
+}

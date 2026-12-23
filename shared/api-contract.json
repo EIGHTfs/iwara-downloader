@@ -2513,7 +2513,7 @@
       "method": "GET",
       "path": "/api/settings",
       "auth": "login",
-      "description": "读取脱敏站点配置：剔除 4 类明文凭据（改给 hasCookie/hasToken/hasAria2Token）与 autoUpdate 块（该块含 githubToken；其对外视图走 /api/auto-update/status，只回 hasGithubToken）。settings 形态见 PublicSettings（对 config.json 非白名单透传，可能含额外键）。",
+      "description": "读取脱敏站点配置：按键名（githubtoken/token/accesstoken/secret/password/passwordhash/passwordsalt/credential(s)/privatekey/apikey）**递归剥离**凭据类字段（含嵌套对象里的，如 autoUpdate.githubToken）；另外剔除 4 类明文凭据（改给 hasCookie/hasToken/hasAria2Token）与 autoUpdate 块（其对外视图走 /api/auto-update/status，只回 hasGithubToken）。settings 形态见 PublicSettings。",
       "responses": {
         "200": {
           "type": "object",

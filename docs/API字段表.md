@@ -22,7 +22,7 @@
 | `POST /api/change-password` | login（需会话 Cookie） | 200 / 400 / 403 | 设置/修改访问密码（长度 <4 → 400） |
 | `POST /api/token` | login（需会话 Cookie） | 200 / 400 | 单独保存 iwaraToken（refresh_token，配合油猴凭证获取器推送；与 Cookie 同样用于登录） |
 | `GET /api/aria2-device` | login（需会话 Cookie） | 200 | 检测 aria2 路径与本服务是否同设备（判断 aria2 能否直接看到下载文件） |
-| `GET /api/settings` | login（需会话 Cookie） | 200 | 读取脱敏站点配置：剔除 4 类明文凭据（改给 hasCookie/hasToken/hasAria2Token）与 autoUpdate 块（该块含 githubToken；其对外视图走 /api/auto-update/status，只回 hasGithubToken） |
+| `GET /api/settings` | login（需会话 Cookie） | 200 | 读取脱敏站点配置：按键名（githubtoken/token/accesstoken/secret/password/passwordhash/passwordsalt/credential(s)/privatekey/apikey）**递归剥离**凭据类字段（含嵌套对象里的，如 autoUpdate |
 | `POST /api/settings` | login（需会话 Cookie） | 200 / 400 | 保存站点设置（字段白名单，未出现字段不动） |
 | `GET /api/account-check` | login（需会话 Cookie） | 200 | 账号/凭据检测：始终返回 cred 元数据 |
 | `GET /api/cred` | login（需会话 Cookie） | 200 | **明文**回传 iwaraCookie、iwaraToken、iwaraAccessToken（供油猴「注入登录态到浏览器」；仅登录会话 + 局域网场景调用，网页前端不调用） |
@@ -570,7 +570,7 @@
 ## GET /api/settings
 
 - 鉴权：`login`（login（需会话 Cookie））
-- 说明：读取脱敏站点配置：剔除 4 类明文凭据（改给 hasCookie/hasToken/hasAria2Token）与 autoUpdate 块（该块含 githubToken；其对外视图走 /api/auto-update/status，只回 hasGithubToken）。settings 形态见 PublicSettings（对 config.json 非白名单透传，可能含额外键）。
+- 说明：读取脱敏站点配置：按键名（githubtoken/token/accesstoken/secret/password/passwordhash/passwordsalt/credential(s)/privatekey/apikey）**递归剥离**凭据类字段（含嵌套对象里的，如 autoUpdate.githubToken）；另外剔除 4 类明文凭据（改给 hasCookie/hasToken/hasAria2Token）与 autoUpdate 块（其对外视图走 /api/auto-update/status，只回 hasGithubToken）。settings 形态见 PublicSettings。
 
 **响应**
 

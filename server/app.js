@@ -10,6 +10,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { publicSettings } = require("./lib/public-settings");
 const urlMod = require("url");
 const os = require("os");
 
@@ -162,16 +163,6 @@ function requireAuth(req) {
   const c = cfg.readConfig();
   if (!c.passwordHash) return true;
   return auth.isValidSession(auth.extractToken(req));
-}
-
-function publicSettings(c) {
-  // autoUpdate 块含 githubToken；其对外视图由 /api/auto-update/status 单独给（剥离 token，只回 hasGithubToken）
-  const { passwordHash, passwordSalt, iwaraCookie, iwaraToken, iwaraAccessToken, aria2Token, autoUpdate, ...safe } = c;
-  return Object.assign({}, safe, {
-    hasCookie: !!(iwaraCookie && String(iwaraCookie).trim()),
-    hasToken: !!(iwaraToken && String(iwaraToken).trim()),
-    hasAria2Token: !!(aria2Token && String(aria2Token).trim())
-  });
 }
 
 function serveStatic(req, res, pathname) {
