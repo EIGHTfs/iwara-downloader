@@ -2,8 +2,8 @@
 // JSONL 索引存储（框架层 · 通用，单一实现）
 //
 // 复用方（各下游项目的索引层，业务语义留在项目侧）：
-//   1. gamebanana-mods-downloader —— server/features/hashindex/hash-index.js（每游戏一文件的 gb/local/name 三段 map）
-//   2. iwara-downloader          —— server/features/videoindex/video-index.js（总表 iwara-index.json 的扁平 map）
+//   1. gamebanana-mods-downloader —— server/features/hashindex/hash-index.js（每游戏一文件的 GameBanana/local/name 三段 map）
+//   2. iwara-downloader          —— video-index.js（总表 iwara-index.json 的扁平 map）
 //
 // 为什么存在（实测驱动，2026-10-15）：
 //   索引此前是「整文件 JSON，缩进 2 空格」。游戏索引单文件可达 26.6MB / 71,749 条，
@@ -16,7 +16,7 @@
 //   数据行 {"t":"<段名>","k":"<键>","v":<值>}            ← 每行一条记录
 //   · 同一「段+键」多次出现 ⇒ 后写覆盖先写（last-wins），语义等价于「整文件重写」
 //   · 容忍坏行：解析时跳过并计数（badLines），不因一行损坏丢掉整个索引
-//   · 段名（t）由项目定义：gbmd 用 gb/local/name，iwara 用 video
+//   · 段名（t）由项目定义：GameBanana 用 GameBanana/local/name，iwara 用 video
 //
 // 设计取舍：
 //   · 只做「通用读写 + 迁移驱动」，不碰业务拆/合（由调用方传 split/join 回调）
@@ -27,9 +27,9 @@
 // 用法：
 //   const store = require("./jsonl-store");
 //   const r = store.readIndex("/x/json/index/Foo");        // 双读
-//   if (r.format === "jsonl") { const m = store.mapOf(r.records, "gb"); }
+//   if (r.format === "jsonl") { const m = store.mapOf(r.records, "GameBanana"); }
 //   else { /* r.json 是旧 JSON 对象，按项目旧逻辑解析 */ }
-//   store.appendRecords("/x/json/index/Foo", [{ t: "gb", k: "…", v: {…} }]);
+//   store.appendRecords("/x/json/index/Foo", [{ t: "GameBanana", k: "…", v: {…} }]);
 //   store.writeIndexAtomic("/x/json/index/Foo", { game: "Foo" }, records);   // 全量重写/压缩
 //   store.migrateDir({ dir, match, split, dryRun: true });                    // 一次性迁移
 // ============================================================

@@ -5,7 +5,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
 (async () => {
   let pass = 0, fail = 0;
   const check = (n, ok, d) => { ok ? pass++ : fail++; console.log((ok ? "  ✓ " : "  ✗ ") + n + (d ? "  [" + d + "]" : "")); };
-  const playApp = fs.readFileSync(path.join(__dirname, "..", "server", "public", "play-app.js"), "utf8");
+  const playApp = fs.readFileSync(path.join(__dirname, "..", "web", "play-app.js"), "utf8");
   const vc = new VirtualConsole();
   vc.on("jsdomError", e => console.log("jsdomError:", String(e.detail && e.detail.message || e.message)));
   // 去掉自动执行尾部（init() 需要真实页面），函数进全局

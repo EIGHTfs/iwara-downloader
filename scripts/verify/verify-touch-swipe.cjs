@@ -11,7 +11,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
     ok ? pass++ : fail++;
     console.log((ok ? "  ✓ " : "  ✗ ") + name + (detail ? "  [" + detail + "]" : ""));
   };
-  const enhJs = fs.readFileSync(path.join(__dirname, "..", "server", "public", "play-enhance.js"), "utf8");
+  const enhJs = fs.readFileSync(path.join(__dirname, "..", "web", "play-enhance.js"), "utf8");
   const vc = new VirtualConsole();
   const errs = [];
   vc.on("jsdomError", e => errs.push(String((e.detail && e.detail.message) || e.message)));

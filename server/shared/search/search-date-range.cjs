@@ -1,5 +1,5 @@
 // 按时间搜索日期窗口（零依赖）。权威：旧 gamebanana-mods-downloader 插件
-// popup.js enforceDateRules + background.js GBMD_QUERY_MODS。
+// popup.js enforceDateRules + background.js 的查询消息。
 //
 // 前端：
 //   结束不能比今天大 → 改成今天

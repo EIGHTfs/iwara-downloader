@@ -3,11 +3,12 @@
 
 const fs = require("fs");
 const path = require("path");
+const { envName } = require("../../config/prefix.ts");
 
-// DATA_DIR 通用；GBMD_DATA_DIR 为 gbmd 项目并入的专名（其测试用该变量指定数据目录），
-// 模板统一兼容两者，项目不再保留第二份实现。
+// DATA_DIR 通用；GAMEBANANA_DATA_DIR（envName("DATA_DIR")）为 GameBanana 项目并入的专名
+//   （其测试用该变量指定数据目录），模板统一兼容两者，项目不再保留第二份实现。
 // 本文件位于 server/shared/store/：上两级才是 server 目录
-const SERVER_DIR = process.env.DATA_DIR || process.env.GBMD_DATA_DIR || path.join(__dirname, "..", "..");
+const SERVER_DIR = process.env.DATA_DIR || process.env[envName("DATA_DIR")] || path.join(__dirname, "..", "..");
 const JSON_DIR = path.join(SERVER_DIR, "..", "json");
 
 function ensureJsonDir() {

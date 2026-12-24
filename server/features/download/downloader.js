@@ -17,6 +17,7 @@ const crypto = require("crypto");
 const os = require("os");
 
 const cfg = require("../../config");
+const { envName } = require("../../config/prefix.ts");
 const api = require("../iwara-api/iwara-api");
 const videoIndex = require("../videoindex/video-index");
 const deviceCheck = require("./device-check");
@@ -531,7 +532,7 @@ async function aria2AddIndexJson(outName, id, entry) {
   const c = cfg.readConfig();
   videoIndex.writeFetchableSidecar(id, entry);
   const port = c.port || 28463;
-  const host = process.env.IWARA_PUBLIC_HOST || lanIPv4() || "127.0.0.1";
+  const host = process.env[envName("PUBLIC_HOST")] || lanIPv4() || "127.0.0.1";
   const url = "http://" + host + ":" + port + "/api/index-sidecar?id=" + encodeURIComponent(id) + "&k=" + encodeURIComponent(videoIndex.sidecarKey(id));
   const options = aria2DirOptions(c, outName, await deviceCheck.aria2SameDevice(c.aria2Path) === true);
   options["max-connection-per-server"] = "1";

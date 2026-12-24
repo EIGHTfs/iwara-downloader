@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "description": "iwara-downloader HTTP API 契约 —— 覆盖 server/route/routes-auth.js + server/routes/*.js + server/update/routes-auto-update.js 注册的全部 57 条路由。字段名/类型/可空/枚举/隐含语义只在这里定义；test/api-contract.test.cjs 用真实路由 handler 响应逐条校验（闭集未声明字段、required 缺失、类型/enum/nullable 不符、未声明状态码），并要求契约端点全部被实际打到；另开 gate 对齐真实注册路由表。",
+  "description": "iwara-downloader HTTP API 契约 —— 覆盖 server/ 全部 57 条已注册路由（server/features/*/ + server/shared/framework/routes-auth.js + server/shared/update/routes-auto-update.js）。字段名/类型/可空/枚举/隐含语义只在这里定义；test/api-contract.test.cjs 用真实路由 handler 响应逐条校验（闭集未声明字段、required 缺失、类型/enum/nullable 不符、未声明状态码），并要求契约端点全部被实际打到；另开 gate 对齐真实注册路由表。",
   "schema": {
     "note": "JSON Schema 子集：type（string/number/boolean/object/array/null，或数组）、properties、required、items、enum、$ref（#/$defs/<名>）、nullable:true、additionalProperties（缺省 false=闭集；true 或子 schema=开放/字典）。响应 schema 另支持特殊 type：binary（原始字节，按 contentType 校验响应头）、text（纯文本/不解析）、ndjson（按行 JSON，lines 是每行 schema）。",
     "statusCodes": "responses 的键为 HTTP 状态码字符串。未声明状态码即失败。",
@@ -1605,7 +1605,7 @@
         "interval",
         "hasGithubToken"
       ],
-      "description": "自动更新配置对外视图（独立 server/update/auto-update-config.json；githubToken 被剥离，只给 hasGithubToken）。"
+      "description": "自动更新配置对外视图（独立 server/shared/update/auto-update-config.json；githubToken 被剥离，只给 hasGithubToken）。"
     },
     "AutoUpdateStatus": {
       "type": "object",

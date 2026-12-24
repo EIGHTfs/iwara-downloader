@@ -34,9 +34,8 @@ const path = require("path");
 
 const jsonlStore = require("../server/shared/store/jsonl-store");
 const indexStore = require("../server/shared/store/index-store");
-// ⚠ 不要在这里 require hash-index：它在**模块加载期**就解析 GBMD_JSON_DIR，
-//   顶部 require 会让它指向项目自己的 json/index（空），load() 测出来只有 1–2ms，假的。
-//   见 runLoad()：设好环境变量 + 清缓存后再 require。
+// 注意：iwara 没有 gbmd 的 hash-index 缓存层；「一次完整 load」在这里 = 走生产同一个读层
+//   （index-store.readIndex）把全部 base 读一遍（见 runLoad）。
 
 const USAGE = [
   "用法：",
@@ -151,25 +150,20 @@ function readBase(indexDir, base) {
   return Array.isArray(r.records) ? r.records : [];
 }
 
-/** 一次完整 load()：走生产同一个函数（读全部 base + 建三段 Map）
- *  必须先设 GBMD_JSON_DIR、再清缓存、才 require —— hash-index 在加载期就固化索引目录。
+/** 一次完整 load：走生产同一个读层把全部 base 读一遍（iwara 没有 gbmd 的 hash-index 缓存层）。
+ *  先清 index-store / jsonl-store 的模块缓存再读，避免上一次的 treeCache 影响计时。
  */
 function runLoad(indexDir) {
-  const oldEnv = process.env.GBMD_JSON_DIR;
-  process.env.GBMD_JSON_DIR = path.dirname(indexDir);
-  const modPath = require.resolve("../server/lib/hash-index.js");
-  delete require.cache[modPath];
   delete require.cache[require.resolve("../server/shared/store/index-store.js")];
   delete require.cache[require.resolve("../server/shared/store/jsonl-store.js")];
-  try {
-    const hi = require(modPath);
-    hi.load();
-    return hi.status();
-  } finally {
-    delete require.cache[modPath];
-    if (oldEnv === undefined) delete process.env.GBMD_JSON_DIR;
-    else process.env.GBMD_JSON_DIR = oldEnv;
+  const store = require("../server/shared/store/index-store.js");
+  const bases = store.listBases(indexDir);
+  let records = 0;
+  for (const b of bases) {
+    const r = store.readIndex(path.join(indexDir, b));
+    records += Array.isArray(r.records) ? r.records.length : 0;
   }
+  return { bases: bases.length, records };
 }
 
 /** 改其中一条（模拟一次真实增量：某个文件的 hash/size 变了） */

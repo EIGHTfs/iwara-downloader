@@ -22,9 +22,10 @@ const fs = require("fs");
 const path = require("path");
 
 const crypto = require("crypto");
-const SCHEMA = "iwara-index/1";
+const { prefixed } = require("../../config/prefix.ts");
+const SCHEMA = `${prefixed("index")}/1`;
 const jsonDir = require("../../shared/store/json-dir.js");
-const CATALOG_NAME = "iwara-index.json";
+const CATALOG_NAME = `${prefixed("index")}.json`;
 const DATA_DIR = jsonDir.SERVER_DIR;
 const JSON_DIR = jsonDir.JSON_DIR;
 // 索引放 json/index/，含总表与每个视频的 json
@@ -42,7 +43,7 @@ const CATALOG_BASE = CATALOG_NAME.replace(/\.json$/, ""); // "iwara-index"（不
 
 function sidecarKey(id) {
   const cfg = require("../../config").readConfig();
-  const secret = cfg.passwordSalt || cfg.aria2Token || "iwara-index";
+  const secret = cfg.passwordSalt || cfg.aria2Token || prefixed("index");
   return crypto.createHmac("sha256", String(secret)).update(String(id)).digest("hex").slice(0, 16);
 }
 

@@ -12,7 +12,7 @@ const { JSDOM } = require("jsdom");
     console.log((ok ? "  ✓ " : "  ✗ ") + name + (detail ? "  [" + detail + "]" : ""));
   };
 
-  const enhJs = fs.readFileSync(path.join(__dirname, "..", "server", "public", "play-enhance.js"), "utf8");
+  const enhJs = fs.readFileSync(path.join(__dirname, "..", "web", "play-enhance.js"), "utf8");
   const { VirtualConsole } = require("jsdom");
   const vc = new VirtualConsole();
   const errs = [];

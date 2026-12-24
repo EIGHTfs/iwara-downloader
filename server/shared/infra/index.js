@@ -12,7 +12,6 @@ const htmlUtils = require("./html-utils.js");
 const appLog = require("./app-log");
 const jsonDir = require("../store/json-dir.js");
 const auth = require("../auth/auth.js");
-const routesAuth = require("../framework/routes-auth.js");
 const { createBackup } = require("../store/data-backup.js");
 const { createAutoUpdate } = require("../update/auto-update.js");
 const markerManifest = require("../store/marker-manifest.js");
@@ -41,6 +40,5 @@ module.exports = {
   appLog,
   jsonDir,
   auth,
-  routesAuth,
   pathSafe,
 };

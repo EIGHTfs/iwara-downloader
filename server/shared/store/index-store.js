@@ -4,7 +4,7 @@
 // 用途：给「索引换 SQLite」这条路留一个可复跑的落点 —— **但实测结论是默认不用它**。
 //   索引负载 = 「大而整份写 + 启动全量载入」⇒ 换库后启动慢 1.6–2×、写入打平、体积大 17–28%，
 //   详见 sqliteEnabled() 上的实测数字与根因。（任务列表那种「小而频繁写」才适合换库。）
-//   默认走 JSONL；要启用 SQLite 设 GBMD_INDEX_BACKEND=sqlite。
+//   默认走 JSONL；要启用 SQLite 设 GAMEBANANA_INDEX_BACKEND=sqlite。
 //
 // 定位：**drop-in 替代 jsonl-store 的两个入口**，签名与返回结构完全一致：
 //   readIndex(fileBase)                  → { format, file, meta, records, badLines, json, bytes }
@@ -13,7 +13,7 @@
 //
 // 表结构（每行存该条记录的值 JSON，**保持与 jsonl 逐字段等价**，不做字段拆解）：
 //   idx_meta(base TEXT PRIMARY KEY, v TEXT)                              每「基」的元信息
-//   idx_rows(base TEXT, sec TEXT, k TEXT, v TEXT, PRIMARY KEY(base,sec,k)) 三段（gb/local/name）记录
+//   idx_rows(base TEXT, sec TEXT, k TEXT, v TEXT, PRIMARY KEY(base,sec,k)) 三段（GameBanana/local/name）记录
 //   base = 文件名去后缀（如游戏名），sec = 段名，k = 键
 //
 // 回落纪律（与 task-sqlite-store 同款）：
@@ -26,6 +26,7 @@
 const fs = require("fs");
 const path = require("path");
 const jsonlStore = require("./jsonl-store");
+const { envName } = require("../../config/prefix.ts");
 
 const DB_NAME = "index.db";
 
@@ -59,7 +60,7 @@ function isAvailable() {
 }
 
 /**
- * 后端开关：**默认 JSONL 优先**，SQLite 只作可选后端（设 GBMD_INDEX_BACKEND=sqlite 才启用）。
+ * 后端开关：**默认 JSONL 优先**，SQLite 只作可选后端（设 GAMEBANANA_INDEX_BACKEND=sqlite 才启用）。
  *
  * 为什么默认关掉（2026-10-18 实测结论，别再用"行级写一定更快"的直觉推翻它）：
  *   同一份数据、同一台机器、双臂对比（scripts/bench-index-store.cjs 可复跑）：
@@ -72,7 +73,7 @@ function isAvailable() {
  *     任务列表那种「小而频繁写 + 载入可忽略」的负载才适合（那里实测 4.5×）。
  */
 function sqliteEnabled() {
-  return String(process.env.GBMD_INDEX_BACKEND || "").toLowerCase() === "sqlite" && probe().ok;
+  return String(process.env[envName("INDEX_BACKEND")] || "").toLowerCase() === "sqlite" && probe().ok;
 }
 
 /** 索引目录 → 库文件路径 */

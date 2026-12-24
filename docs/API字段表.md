@@ -2350,7 +2350,7 @@ checkLogin 结果形状（与 LoginResult 一致）。
 
 ### AutoUpdateConfig
 
-自动更新配置对外视图（独立 server/update/auto-update-config.json；githubToken 被剥离，只给 hasGithubToken）。
+自动更新配置对外视图（独立 server/shared/update/auto-update-config.json；githubToken 被剥离，只给 hasGithubToken）。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|

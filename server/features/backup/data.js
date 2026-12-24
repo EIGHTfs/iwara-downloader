@@ -4,6 +4,8 @@
 // ============================================================
 "use strict";
 
+const { prefixed } = require("../../config/prefix.ts");
+
 module.exports = function register(api) {
   const { route, sendJson, readBody, dataBackup, iwaraApi, os, path, fs } = api;
   const fsp = fs.promises;
@@ -13,7 +15,7 @@ module.exports = function register(api) {
     try {
       const buf = await dataBackup.exportZip();
       res.setHeader("Content-Type", "application/zip");
-      res.setHeader("Content-Disposition", `attachment; filename="iwara-userdata-${new Date().toISOString().slice(0, 10)}.zip"`);
+      res.setHeader("Content-Disposition", `attachment; filename="${prefixed("userdata")}-${new Date().toISOString().slice(0, 10)}.zip"`);
       return res.end(buf);
     } catch (e) {
       return sendJson(res, 500, { ok: false, error: "备份失败: " + (e && e.message || e) });
@@ -28,7 +30,7 @@ module.exports = function register(api) {
     let zipBuf;
     try { zipBuf = Buffer.from(b64, "base64"); }
     catch (e) { return sendJson(res, 400, { ok: false, error: "zip 数据解码失败" }); }
-    const zipPath = path.join(os.tmpdir(), "iwara-upload-" + Date.now() + ".zip");
+    const zipPath = path.join(os.tmpdir(), `${prefixed("upload")}-` + Date.now() + ".zip");
     // 异步写：上传的 zip 可能很大，同步写会阻塞事件循环
     await fsp.writeFile(zipPath, zipBuf);
     try {

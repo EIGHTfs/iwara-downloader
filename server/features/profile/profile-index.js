@@ -8,9 +8,10 @@
 const fs = require("fs");
 const path = require("path");
 const jsonDir = require("../../shared/store/json-dir.js");
+const { prefixed } = require("../../config/prefix.ts");
 
 const PROFILE_DIR = path.join(jsonDir.JSON_DIR, "profile"); //userdata-manifest.json dir json/profile .json 作者信息索引
-const CATALOG = path.join(PROFILE_DIR, "iwara-profile.json");
+const CATALOG = path.join(PROFILE_DIR, `${prefixed("profile")}.json`);
 const AVATAR_DIR = path.join(jsonDir.SERVER_DIR, "..", "avatar"); //userdata-manifest.json dir avatar .jpg 作者头像
 
 function ensureDir(dir) {
@@ -23,7 +24,7 @@ function safeUser(name) {
 
 function profilePath(username) {
   const u = safeUser(username);
-  if (!u || u === "iwara-profile") return "";
+  if (!u || u === prefixed("profile")) return "";
   return path.join(PROFILE_DIR, u + ".json");
 }
 
@@ -104,7 +105,7 @@ function rebuildCatalog() {
   let names = [];
   try { names = fs.readdirSync(PROFILE_DIR); } catch (_) { return map; }
   for (const n of names) {
-    if (!n.endsWith(".json") || n === "iwara-profile.json") continue;
+    if (!n.endsWith(".json") || n === `${prefixed("profile")}.json`) continue;
     const username = n.slice(0, -5);
     const entry = entryOf(readJson(path.join(PROFILE_DIR, n)), username);
     if (!username || !entry.name) continue;

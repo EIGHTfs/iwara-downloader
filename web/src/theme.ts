@@ -9,11 +9,11 @@ export function bindTheme() {
     btn.textContent = th === "night" ? "☀ 白天" : "🌙 夜间";
   };
   let th = "day";
-  try { th = localStorage.getItem("gbmd-theme") || "day"; } catch (_) {}
+  try { th = localStorage.getItem("iwara-theme") || "day"; } catch (_) {}
   apply(th);
   btn.addEventListener("click", () => {
     th = th === "night" ? "day" : "night";
-    try { localStorage.setItem("gbmd-theme", th); } catch (_) {}
+    try { localStorage.setItem("iwara-theme", th); } catch (_) {}
     apply(th);
   });
 }

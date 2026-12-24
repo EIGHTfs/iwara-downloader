@@ -599,7 +599,7 @@ export interface LastCheck {
   latestCommitDate?: number;
 }
 
-/** 自动更新配置对外视图（独立 server/update/auto-update-config.json；githubToken 被剥离，只给 hasGithubToken）。 */
+/** 自动更新配置对外视图（独立 server/shared/update/auto-update-config.json；githubToken 被剥离，只给 hasGithubToken）。 */
 export interface AutoUpdateConfig {
   enabled: boolean;
   /** watch / git / github */

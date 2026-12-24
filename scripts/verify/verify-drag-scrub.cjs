@@ -12,7 +12,7 @@ const { JSDOM } = require("jsdom");
     console.log((ok ? "  ✓ " : "  ✗ ") + name + (detail ? "  [" + detail + "]" : ""));
   };
 
-  const enhJs = fs.readFileSync(path.join(__dirname, "..", "server", "public", "play-enhance.js"), "utf8");
+  const enhJs = fs.readFileSync(path.join(__dirname, "..", "web", "play-enhance.js"), "utf8");
 
   // 构造带 API 的 mock ArtPlayer（enhancePlayer 只依赖 template/on/video/duration/currentTime/isLock/play/pause/controls.add）
   const dom = new JSDOM(`<!DOCTYPE html><html><body>

@@ -13,6 +13,7 @@ const path = require("path");
 const { publicSettings } = require("./features/settings/public-settings");
 const urlMod = require("url");
 const os = require("os");
+const { cookieName, prefixed } = require("./config/prefix.ts");
 
 const appLog = require("./shared/infra/app-log");
 // iwara 特有高频轮询端点静默（封面缓存与播放页轮询，避免日志刷屏）
@@ -24,7 +25,7 @@ const auth = require("./shared/auth/auth");
 // （登录路由已按 remember 显式传 hours，这里只是未传时的兜底）
 auth.init({
   sessionFile: require("./shared/store/json-dir").jsonFile("sessions.json"),
-  cookieName: "iwara_session",
+  cookieName: cookieName("session"),
   fallbackHours: require("./config").readConfig().sessionHours || 72
 });
 auth.startCleanup();
@@ -227,11 +228,11 @@ const server = http.createServer(async (req, res) => {
   try {
     if (appLog.shouldLogApi(method, pathname)) appLog.apiLine(method, pathname);
     // ---- 油猴脚本下载（免鉴权，手机浏览器直接打开即触发 Tampermonkey 安装）----
-    if (method === "GET" && (pathname === "/userscript" || pathname === "/userscript.user.js" || pathname === "/iwara-cred-fetch.user.js")) {
+    if (method === "GET" && (pathname === "/userscript" || pathname === "/userscript.user.js" || pathname === "/" + prefixed("cred-fetch.user.js"))) {
       const scriptCandidates = [
-        path.join(__dirname, "..", "scripts", "iwara-cred-fetch.user.js"),
-        path.join(process.cwd(), "..", "scripts", "iwara-cred-fetch.user.js"),
-        path.join(process.cwd(), "scripts", "iwara-cred-fetch.user.js")
+        path.join(__dirname, "..", "scripts", prefixed("cred-fetch.user.js")),
+        path.join(process.cwd(), "..", "scripts", prefixed("cred-fetch.user.js")),
+        path.join(process.cwd(), "scripts", prefixed("cred-fetch.user.js"))
       ];
       const scriptPath = scriptCandidates.find((p) => fs.existsSync(p));
       if (!scriptPath) return sendJson(res, 404, { ok: false, error: "脚本不存在" });
@@ -239,7 +240,7 @@ const server = http.createServer(async (req, res) => {
         if (err) return sendJson(res, 404, { ok: false, error: "脚本不存在" });
         res.writeHead(200, {
           "Content-Type": "text/javascript; charset=utf-8",
-          "Content-Disposition": "inline; filename=iwara-cred-fetch.user.js",
+          "Content-Disposition": "inline; filename=" + prefixed("cred-fetch.user.js"),
           "Cache-Control": "no-store"
         });
         res.end(data);

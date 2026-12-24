@@ -7,6 +7,7 @@
 // 2026-12-23：import 路由用到了 jsonlStore（parseAnyJson/pickRecordArray）但此前没 require →
 //   ReferenceError 被外层 catch 成 500，导入功能完全不可用。补上。
 const jsonlStore = require("../../shared/store/jsonl-store");
+const { prefixed } = require("../../config/prefix.ts");
 
 module.exports = function register(api) {
   const { route, sendJson, readBody, search, searchDateRange } = api;
@@ -81,7 +82,7 @@ module.exports = function register(api) {
     if (results) for (const rec of results) lines.push(JSON.stringify(rec));
     else lines.push(JSON.stringify(cache));   // 形状未知时整份放进一行，绝不丢数据
     res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="iwara-search-records-${new Date().toISOString().slice(0, 10)}.jsonl"`);
+    res.setHeader("Content-Disposition", `attachment; filename="${prefixed("search-records")}-${new Date().toISOString().slice(0, 10)}.jsonl"`);
     return res.end(lines.join("\n") + "\n");
   });
 };

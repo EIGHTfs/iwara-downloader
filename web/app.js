@@ -1612,14 +1612,14 @@ var IwaraWeb = (() => {
     };
     let th = "day";
     try {
-      th = localStorage.getItem("gbmd-theme") || "day";
+      th = localStorage.getItem("iwara-theme") || "day";
     } catch (_) {
     }
     apply(th);
     btn.addEventListener("click", () => {
       th = th === "night" ? "day" : "night";
       try {
-        localStorage.setItem("gbmd-theme", th);
+        localStorage.setItem("iwara-theme", th);
       } catch (_) {
       }
       apply(th);

@@ -1,5 +1,6 @@
 // 日志工具：console 重定向加时间戳
 "use strict";
+const { apiPath } = require("../../config/prefix.ts");
 
 function stamp() {
   const now = new Date();
@@ -31,7 +32,7 @@ const DEFAULT_QUIET_APIS = [
   "/api/task",
   "/api/clock",
   "/api/login-status",
-  "/api/gb-login-status",
+  apiPath("login-status"),
 ];
 let _quietApis = DEFAULT_QUIET_APIS.slice();
 

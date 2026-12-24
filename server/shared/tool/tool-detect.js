@@ -1,7 +1,7 @@
 // ============================================================
 // 工具自探测（框架层 · 通用）——统一「项目需要的工具能否自探测」的查找逻辑
 //
-// 背景：gallery/gbmd/iwara 各自实现了工具查找（gif.js 的 ffmpeg、archive.js 的 7z、
+// 背景：gallery/GameBanana/iwara 各自实现了工具查找（gif.js 的 ffmpeg、archive.js 的 7z、
 //   data-backup.js 的 zip/unzip），逻辑重复且能力不一：
 //   · gif.js  环境变量 → tools/（含可用性实测 + lib）→ 系统路径   （完善）
 //   · archive.js 只 exists 检查、无可用性校验、无环境变量、无 PATH 兜底（最弱）
@@ -30,8 +30,8 @@ const { execFileSync } = require("child_process");
 const _cache = new Map();
 
 /** 项目根：从本模块 __dirname 逐级向上找项目根标志文件。
- *  ⛔ 不用「向上固定 N 级」推算——本模块组装后可能位于 <项目>/server/shared/tool/
- *  或 <项目>/server/features/<feature>/，级数不固定，固定级数必然算错。
+ *  ⛔ 不用「向上固定 N 级」推算——本模块在模板仓库位于 <项目>/server/framework/tool/，
+ *  组装后位于 <项目>/server/shared/tool/ 或 <项目>/server/features/<feature>/，级数不固定，固定级数必然算错。
  *  改为向上逐级探测项目根标志（start.sh / server/config.json 任一命中即根），
  *  组装到哪个深度都能命中；全部探不到才回退「向上三级」（模板原始布局兜底）。 */
 function projectRoot() {

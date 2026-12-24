@@ -15,6 +15,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const { PREFIX } = require("../../config/prefix.ts");
 const fs = require("fs");
 const path = require("path");
 const https = require("https");
@@ -176,7 +177,7 @@ function httpsJson(url, opts = {}) {
                     if (j && typeof j.message === "string" && j.message) bizMessage = j.message;
                   } catch (_) {}
                   if (bizMessage) {
-                    return done(new Error("IWARA_API:" + bizMessage + "（HTTP 403，非 Cloudflare 挑战）"));
+                    return done(new Error(PREFIX.toUpperCase() + "_API:" + bizMessage + "（HTTP 403，非 Cloudflare 挑战）"));
                   }
                   const looksCf = /Just a moment|cloudflare|cf-chl|Attention Required/i.test(text) || !text.trim();
                   return done(new Error("CF_CHALLENGE:" + (looksCf ? "cloudflare js challenge" : "http 403") +

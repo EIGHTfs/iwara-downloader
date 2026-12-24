@@ -16,7 +16,7 @@
 //   - 优雅关停（当前下载任务标记 paused，等重启后 resume）
 //   - 配置可控（config autoUpdate: { enabled, mode, interval, githubRepo, ... }）
 //
-// 通用化（2026-09-16）：从 gbmd 提取，项目差异全部参数化：
+// 通用化（2026-09-16）：从 GameBanana 提取，项目差异全部参数化：
 //   - githubRepo / githubBranch / githubToken：从 cfg.autoUpdate 读取
 //     （缺省用 DEFAULT_REPO，创建实例时可传项目默认仓库覆盖）
 //   - User-Agent：跟随项目名（默认 auto-update，可传 projectName 覆盖）
@@ -163,7 +163,7 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
   // github 模式下禁止覆盖的运行态/敏感文件（相对项目根，前缀或精确匹配）
   // 排除规则分三类（isExcluded 按类匹配，避免「以 . 开头一律当后缀」的误判）：
   const GITHUB_EXCLUDE = [
-    // 运行态配置（含密码/gbCookie/下载路径，本机权威，绝不覆盖）
+    // 运行态配置（含密码/GameBananaCookie/下载路径，本机权威，绝不覆盖）
     "server/config.json",
     // 自动更新独立配置（含 githubToken，部署本机权威，绝不覆盖）
     "server/shared/update/auto-update-config.json",

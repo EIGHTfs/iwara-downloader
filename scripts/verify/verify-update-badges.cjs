@@ -14,7 +14,7 @@ const { JSDOM } = require("jsdom");
 
   // 加载真实 app.js（浏览器脚本）。去掉末尾 init() 自动执行（避免依赖整页 DOM），
   // 函数定义保留（script 语义进 window 全局），测试手动驱动目标函数。
-  const appJs = fs.readFileSync(path.join(__dirname, "..", "server", "public", "app.js"), "utf8")
+  const appJs = fs.readFileSync(path.join(__dirname, "..", "web", "app.js"), "utf8")
     .replace(/\ninit\(\);\s*$/, "\n// init 由测试手动驱动");
 
   // 用 <script> 内联注入（与真实浏览器 script 语义一致：var/function 进 window 全局）。

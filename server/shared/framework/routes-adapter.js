@@ -3,12 +3,12 @@
 //
 // 背景：框架的通用路由件（routes-auth.js、routes-auto-update.js）写成了闭包式
 //   `module.exports = function register(api) { api.route("GET","/api/x",fn) ... }`，
-//   这是为 iwara 的 route-registry 设计的。而 gbmd / gallery 走 createRoute 表式，
+//   这是为 iwara 的 route-registry 设计的。而 GameBanana / gallery 走 createRoute 表式，
 //   于是各自手抄了一份同逻辑的表式版本 —— 正是通用件注释里吐槽的「逻辑漂移」来源。
 //
 // 本适配器让表式项目也能直接用那份闭包式通用件：调用 register 时把 route/routePublic
 // 收集成路由表，返回 createRoute 可直接消费的表；公开路由挂在返回值 .public 上，
-// 与 gbmd 的 `module.exports.public` 约定一致。
+// 与 GameBanana 的 `module.exports.public` 约定一致。
 //
 // 用法（表式项目）：
 //   const { createRoute } = require("../infra/index.js");
@@ -56,7 +56,7 @@ function tableFromRegister(register, deps, opts) {
   register(api);
 
   const table = createRoute(authedTable);
-  // 公开路由：与 gbmd 的 module.exports.public 约定对齐
+  // 公开路由：与 GameBanana 的 module.exports.public 约定对齐
   table.public = createRoute(publicTable);
   // 也挂个空表兜底，避免调用方在无公开路由时对 undefined 取用
   return table;

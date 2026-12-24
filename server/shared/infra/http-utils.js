@@ -108,7 +108,7 @@ function readBody(req, limit = BODY_SIZE_LIMIT) {
  *   - Cookie      两项目通用
  *   - Token       iwara 刷新令牌
  *   - AccessToken iwara 访问令牌
- * 只用 Cookie 的项目（gbmd）拿到的 cookie 值与原来一致，多出的字段为 null。
+ * 只用 Cookie 的项目（GameBanana）拿到的 cookie 值与原来一致，多出的字段为 null。
  */
 function parseCredentialText(text) {
   if (typeof text !== "string" || !text.trim()) return null;
