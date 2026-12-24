@@ -2,7 +2,7 @@
 // test/verify-api-http-guard.cjs —— HTTP 请求层崩溃防线回归测试
 //
 // 背景（2026-10-08 线上崩溃，进程被 ReferenceError 直接带走）：
-//   ① server/lib/iwara-api.js 的 httpsJson 旧写法把 `const req` 声明在
+//   ① server/features/iwara-api/iwara-api.js 的 httpsJson 旧写法把 `const req` 声明在
 //      setTimeout 之后。一旦 https.request() 同步抛错，异常被 Promise 捕获了，
 //      但超时定时器不会被清理 → 到点回调访问处于 TDZ 的 req
 //      → `ReferenceError: Cannot access 'req' before initialization`（未捕获）
@@ -23,7 +23,7 @@
 const EventEmitter = require("events");
 const https = require("https");
 
-const api = require("../server/lib/iwara-api.js");
+const api = require("../server/features/iwara-api/iwara-api.js");
 const { _httpsJson, _cookieForRequest } = api;
 
 let pass = 0;

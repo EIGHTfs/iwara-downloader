@@ -5,7 +5,7 @@
 //   1. 契约自检：shared/api-contract.json 结构合法；契约端点 ↔ 真实注册路由表双向相等
 //      （含 method 规范化：["GET","HEAD"]→GET、通配 "*"→GET、正则 /^\/avatar\//→/avatar/:uuid/:uuid.jpg），
 //      并校验 publicRoutes↔auth=public、routes↔auth=login；
-//   2. 真实 handler 响应校验：通过真实 route 注册函数把 server/routes 全部 handler 装进注册表，
+//   2. 真实 handler 响应校验：通过真实 route 注册函数把 server/features 全部 handler 装进注册表，
 //      用 mock req/res 逐个调用，真实响应比对契约（未声明状态码/未声明字段/缺 required/类型/enum/nullable 不符都失败）；
 //   3. 覆盖门禁：契约声明过的 57 个端点必须全部被本测试实际打到（neverExercised 即失败）。
 //
@@ -47,7 +47,7 @@ const SANDBOX_THUMBS = path.join(SANDBOX_SERVER, "thumbs");
 const REPO_JSON_DIR = path.join(ROOT, "json");
 const REPO_AVATAR_DIR = path.join(ROOT, "avatar");
 const REPO_CONFIG_FILE = path.join(ROOT, "server", "config.json");
-const REPO_AUTO_UPDATE_FILE = path.join(ROOT, "server", "update", "auto-update-config.json");
+const REPO_AUTO_UPDATE_FILE = path.join(ROOT, "server", "shared", "update", "auto-update-config.json");
 const REPO_AUTO_UPDATE_STATE_FILE = path.join(ROOT, ".auto-update-state.json");
 const SANDBOX_AUTO_UPDATE_FILE = path.join(SANDBOX_UPDATES, "auto-update-config.json");
 const SANDBOX_AUTO_UPDATE_STATE_FILE = path.join(SANDBOX, ".auto-update-state.json");
@@ -134,27 +134,27 @@ patchFsFunction(fsPromises, "copyFile", (args, mapRead, mapWrite) => { const nex
 
 // ───────────────────────── 加载真实模块与路由注册 ─────────────────────────
 const cfg = require(path.join(ROOT, "server", "config.js"));
-const auth = require(path.join(ROOT, "server", "auth", "auth.js"));
+const auth = require(path.join(ROOT, "server", "shared", "auth", "auth.js"));
 auth.init({ sessionFile: path.join(SANDBOX_JSON, "sessions.json"), cookieName: SESSION_COOKIE_NAME, fallbackHours: cfg.readConfig().sessionHours || 72 });
-const iwaraApi = require(path.join(ROOT, "server", "lib", "iwara-api.js"));
-const downloader = require(path.join(ROOT, "server", "lib", "downloader.js"));
-const search = require(path.join(ROOT, "server", "lib", "search-cache.js"));
-const searchDateRange = require(path.join(ROOT, "server", "search", "search-date-range.cjs"));
-const dataBackup = require(path.join(ROOT, "server", "store", "data-backup.js")).createBackup({
+const iwaraApi = require(path.join(ROOT, "server", "features", "iwara-api", "iwara-api.js"));
+const downloader = require(path.join(ROOT, "server", "features", "download", "downloader.js"));
+const search = require(path.join(ROOT, "server", "features", "search", "search-cache.js"));
+const searchDateRange = require(path.join(ROOT, "server", "shared", "search", "search-date-range.cjs"));
+const dataBackup = require(path.join(ROOT, "server", "shared", "store", "data-backup.js")).createBackup({
   appName: "iwara-downloader-server",
   appRoot: ROOT,
   toolDir: path.join(ROOT, "tool", "bin"),
 });
-const autoUpdate = require(path.join(ROOT, "server", "update", "index.js"));
-const videoIndex = require(path.join(ROOT, "server", "lib", "video-index.js"));
-const renameFiles = require(path.join(ROOT, "server", "lib", "rename-files.js"));
-const deviceCheck = require(path.join(ROOT, "server", "lib", "device-check.js"));
-const thumbCache = require(path.join(ROOT, "server", "lib", "thumb-cache.cjs"));
-const profileIndex = require(path.join(ROOT, "server", "lib", "profile-index.js"));
-const likeState = require(path.join(ROOT, "server", "lib", "like-state.js"));
-const { sendJson, readBody, parseCredentialText } = require(path.join(ROOT, "server", "http", "http-utils.js"));
-const { isDeniedBrowseDir, isSystemJunkName } = require(path.join(ROOT, "server", "http", "path-safe.js"));
-const { createRegistry } = require(path.join(ROOT, "server", "route", "route-registry.js"));
+const autoUpdate = require(path.join(ROOT, "server", "shared", "update", "index.js"));
+const videoIndex = require(path.join(ROOT, "server", "features", "videoindex", "video-index.js"));
+const renameFiles = require(path.join(ROOT, "server", "features", "rename", "rename-files.js"));
+const deviceCheck = require(path.join(ROOT, "server", "features", "download", "device-check.js"));
+const thumbCache = require(path.join(ROOT, "server", "features", "play", "thumb-cache.cjs"));
+const profileIndex = require(path.join(ROOT, "server", "features", "profile", "profile-index.js"));
+const likeState = require(path.join(ROOT, "server", "features", "like", "like-state.js"));
+const { sendJson, readBody, parseCredentialText } = require(path.join(ROOT, "server", "shared", "infra", "http-utils.js"));
+const { isDeniedBrowseDir, isSystemJunkName } = require(path.join(ROOT, "server", "shared", "infra", "path-safe.js"));
+const { createRegistry } = require(path.join(ROOT, "server", "shared", "framework", "route-registry.js"));
 
 // ───────────────────────── 外部网络/重活打桩（只替外部副作用，不改路由逻辑） ─────────────────────────
 const loginFixture = {
@@ -224,8 +224,8 @@ downloader.resumeTask = async () => "running";
 
 // 与 server/app.js 的 api 注入对齐（路由模块通过 api 拿依赖；app.js 不便直接 require——require 即起服务）
 const registry = createRegistry();
-// 用真实模块（server/lib/public-settings.js），不再在测试里复制一份实现（复制品会与真实实现不同步）
-const { publicSettings } = require(path.join(ROOT, "server", "lib", "public-settings.js"));
+// 用真实模块（server/features/settings/public-settings.js），不再在测试里复制一份实现（复制品会与真实实现不同步）
+const { publicSettings } = require(path.join(ROOT, "server", "features", "settings", "public-settings.js"));
 function requireAuth(req) {
   const config = cfg.readConfig();
   if (!config.passwordHash) return true;
@@ -250,10 +250,10 @@ const api = {
   fs, path, os, isDeniedBrowseDir, isSystemJunkName,
 };
 const routeModules = [
-  "server/route/routes-auth.js", "server/routes/auth.js", "server/routes/settings.js", "server/routes/account.js",
-  "server/routes/videos.js", "server/routes/like.js", "server/routes/search.js", "server/routes/data.js",
-  "server/routes/index.js", "server/routes/browse.js", "server/routes/play.js", "server/routes/download.js",
-  "server/routes/rename.js", "server/routes/auto-update.js",
+  "server/shared/framework/routes-auth.js", "server/features/auth/auth.js", "server/features/settings/settings.js", "server/features/account/account.js",
+  "server/features/videos/videos.js", "server/features/like/like.js", "server/features/search/search.js", "server/features/backup/data.js",
+  "server/features/videoindex/index.js", "server/features/browse/browse.js", "server/features/play/play.js", "server/features/download/download.js",
+  "server/features/rename/rename.js", "server/features/update/auto-update.js",
 ];
 for (const modulePath of routeModules) require(path.join(ROOT, modulePath))(api);
 

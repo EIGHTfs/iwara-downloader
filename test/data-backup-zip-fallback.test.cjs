@@ -25,7 +25,7 @@ process.env.DATA_DIR = path.join(SANDBOX, "server");
 process.env.DATA_BACKUP_FORCE_JS = "1";
 
 const fflate = require("fflate");
-const { createBackup } = require("../server/store/data-backup.js");
+const { createBackup } = require("../server/shared/store/data-backup.js");
 
 const exportBackup = createBackup({ appName: APP_NAME, appRoot: ROOT, toolDir: path.join(ROOT, "tool", "bin") });
 const importBackup = createBackup({ appName: APP_NAME, appRoot: APP_ROOT, toolDir: path.join(ROOT, "tool", "bin") });

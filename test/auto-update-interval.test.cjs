@@ -6,9 +6,9 @@
 const path = require("path");
 const assert = require("assert");
 
-// 相对定位：本文件在 <项目根>/test/，被测模块在 <项目根>/server/update/auto-update.js
+// 相对定位：本文件在 <项目根>/test/，被测模块在 <项目根>/server/shared/update/auto-update.js
 const ROOT = path.join(__dirname, "..");
-const { createAutoUpdate } = require(path.join(ROOT, "server", "update", "auto-update.js"));
+const { createAutoUpdate } = require(path.join(ROOT, "server", "shared", "update", "auto-update.js"));
 
 const au = createAutoUpdate({ projectName: "unit-test", defaultRepo: "" });
 const { normInterval, DEFAULT_INTERVAL_SEC, INTERVAL_MIN_SEC, INTERVAL_MAX_SEC } = au;

@@ -24,8 +24,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
-const jsonlStore = require("../server/lib/jsonl-store");
-const indexStore = require("../server/lib/index-store");
+const jsonlStore = require("../server/shared/store/jsonl-store");
+const indexStore = require("../server/shared/store/index-store");
 
 const USAGE = [
   "用法：",

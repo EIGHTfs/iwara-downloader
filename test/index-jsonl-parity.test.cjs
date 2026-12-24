@@ -30,9 +30,9 @@ function withTmp(fn) {
 
 /** 用临时 DATA_DIR 加载一份全新的 video-index（清缓存，避免模块级状态串味） */
 function freshVideoIndex(root) {
-  const modPath = require.resolve("../server/lib/video-index.js");
-  const dirPath = require.resolve("../server/store/json-dir.js");
-  const storePath = require.resolve("../server/lib/jsonl-store.js");
+  const modPath = require.resolve("../server/features/videoindex/video-index.js");
+  const dirPath = require.resolve("../server/shared/store/json-dir.js");
+  const storePath = require.resolve("../server/shared/store/jsonl-store.js");
   for (const p of [modPath, dirPath, storePath]) delete require.cache[p];
   const oldEnv = process.env.DATA_DIR;
   process.env.DATA_DIR = path.join(root, "server");

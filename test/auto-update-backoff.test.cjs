@@ -9,7 +9,7 @@ const path = require("path");
 const assert = require("assert");
 
 const ROOT = path.join(__dirname, "..");
-const { createAutoUpdate } = require(path.join(ROOT, "server", "update", "auto-update.js"));
+const { createAutoUpdate } = require(path.join(ROOT, "server", "shared", "update", "auto-update.js"));
 const au = createAutoUpdate({ projectName: "unit-test", defaultRepo: "" });
 const { intervalMsWithBackoff, BACKOFF_MAX_STEPS } = au;
 

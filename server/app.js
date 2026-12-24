@@ -1,6 +1,6 @@
 // ============================================================
 // iwara-downloader-server - HTTP 入口（零依赖，参考 gbmd 重构模式）
-// P1：路由按域拆到 server/routes/*.js，本文件只做装配 + 鉴权门 + 静态 + 启动。
+// P1：路由按域拆到 server/features/<feature>/，本文件只做装配 + 鉴权门 + 静态 + 启动。
 // 保留：登录鉴权、设置、账号检测、视频搜索/列表、下载任务（direct/aria2 双后端 +
 //       CDN 子域轮换）、本地索引/播放、封面/头像、数据备份、批量重命名、油猴脚本。
 // 移除：无（原功能全保留，API 1:1）。
@@ -10,49 +10,49 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const { publicSettings } = require("./lib/public-settings");
+const { publicSettings } = require("./features/settings/public-settings");
 const urlMod = require("url");
 const os = require("os");
 
-const appLog = require("./core/app-log");
+const appLog = require("./shared/infra/app-log");
 // iwara 特有高频轮询端点静默（封面缓存与播放页轮询，避免日志刷屏）
 appLog.install({ quietApis: ["/api/thumb", "/api/play", "/api/play-info"] });
 const cfg = require("./config");
-const auth = require("./auth/auth");
+const auth = require("./shared/auth/auth");
 // 会话持久化到 json/sessions.json，cookie 名沿用 session（兼容既有前端与已登录用户）
 // fallbackHours 让框架写 cookie 时与本项目 config.sessionHours 一致
 // （登录路由已按 remember 显式传 hours，这里只是未传时的兜底）
 auth.init({
-  sessionFile: require("./store/json-dir").jsonFile("sessions.json"),
+  sessionFile: require("./shared/store/json-dir").jsonFile("sessions.json"),
   cookieName: "iwara_session",
   fallbackHours: require("./config").readConfig().sessionHours || 72
 });
 auth.startCleanup();
-const iwaraApi = require("./lib/iwara-api");
-const downloader = require("./lib/downloader");
-const search = require("./lib/search-cache");
-const searchDateRange = require("./search/search-date-range.cjs");
-const { createRegistry } = require("./route/route-registry");
+const iwaraApi = require("./features/iwara-api/iwara-api");
+const downloader = require("./features/download/downloader");
+const search = require("./features/search/search-cache");
+const searchDateRange = require("./shared/search/search-date-range.cjs");
+const { createRegistry } = require("./shared/framework/route-registry");
 // 用户数据备份/恢复：走框架层通用工厂（createBackup），项目只传配置
-const dataBackup = require("./store/data-backup").createBackup({
+const dataBackup = require("./shared/store/data-backup").createBackup({
   appName: "iwara-downloader-server",
   appRoot: path.join(__dirname, ".."),
   toolDir: path.join(__dirname, "..", "tool", "bin"),
 });
-const autoUpdate = require("./update");
-const { readAutoUpdateConfig } = require("./update/auto-update-config.js");
-const videoIndex = require("./lib/video-index");
-const renameFiles = require("./lib/rename-files");
-const deviceCheck = require("./lib/device-check");
-const thumbCache = require("./lib/thumb-cache.cjs");
-const profileIndex = require("./lib/profile-index");
-const likeState = require("./lib/like-state");
+const autoUpdate = require("./shared/update");
+const { readAutoUpdateConfig } = require("./shared/update/auto-update-config.js");
+const videoIndex = require("./features/videoindex/video-index");
+const renameFiles = require("./features/rename/rename-files");
+const deviceCheck = require("./features/download/device-check");
+const thumbCache = require("./features/play/thumb-cache.cjs");
+const profileIndex = require("./features/profile/profile-index");
+const likeState = require("./features/like/like-state");
 
-const { sendJson, readBody, parseCredentialText } = require("./http/http-utils");
+const { sendJson, readBody, parseCredentialText } = require("./shared/infra/http-utils");
 
 // 静态资源根：2026-12-23 前端搬到项目根 web/（Phase 1/2：前后端分离；服务端不再拼装 HTML 片段）
 const PUBLIC_DIR = path.join(__dirname, "..", "web");
-const { isDeniedBrowseDir, isSystemJunkName } = require("./http/path-safe.js");
+const { isDeniedBrowseDir, isSystemJunkName } = require("./shared/infra/path-safe.js");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -155,7 +155,7 @@ function playHint(id) {
   };
 }
 
-// setSessionCookie / clearSessionCookie 由框架统一提供（framework/auth.js），
+// setSessionCookie / clearSessionCookie 由框架统一提供（shared/auth/auth.js），
 // 各项目不再各写一份，避免会话有效期与 cookie Max-Age 出现错位。
 const { setSessionCookie, clearSessionCookie } = auth;
 
@@ -181,7 +181,7 @@ function serveStatic(req, res, pathname) {
 }
 
 // ---------- 路由装配 ----------
-// 路由注册与匹配统一走框架 route-registry（闭包式）+ route-core（共享匹配核心）。
+// 路由注册与匹配统一走框架 shared/framework 的 route-registry（闭包式）+ route-core（共享匹配核心）。
 // registry.routePublic 登记公开路由，registry.route 登记需鉴权路由。
 const registry = createRegistry();
 const route = registry.route;
@@ -198,23 +198,23 @@ const api = {
   isDeniedBrowseDir, isSystemJunkName
 };
 
-require("./route/routes-auth.js")(api);   // 登录/登出/状态/改密（框架层·通用）
-require("./routes/auth")(api);             // /api/token（iwara 专属）
-require("./routes/settings")(api);
-require("./routes/account")(api);
-require("./routes/videos")(api);
-require("./routes/like")(api);             // /api/like /api/follow /api/liked-state（赞/关注/状态）
-require("./routes/search")(api);
-require("./routes/data")(api);
-require("./routes/index")(api);
-require("./routes/browse")(api);
-require("./routes/play")(api);
-require("./routes/download")(api);
-require("./routes/rename")(api);
-require("./routes/auto-update")(api);
+require("./shared/framework/routes-auth.js")(api);   // 登录/登出/状态/改密（框架层·通用）
+require("./features/auth/auth")(api);             // /api/token（iwara 专属）
+require("./features/settings/settings")(api);
+require("./features/account/account")(api);
+require("./features/videos/videos")(api);
+require("./features/like/like")(api);             // /api/like /api/follow /api/liked-state（赞/关注/状态）
+require("./features/search/search")(api);
+require("./features/backup/data")(api);
+require("./features/videoindex/index")(api);
+require("./features/browse/browse")(api);
+require("./features/play/play")(api);
+require("./features/download/download")(api);
+require("./features/rename/rename")(api);
+require("./features/update/auto-update")(api);
 
 // ---------- 路由分发 ----------
-// 匹配实现已归框架 route-core（route-registry 复用同一份）：
+// 匹配实现已归框架 shared/framework/route-core（route-registry 复用同一份）：
 //   method 支持字符串 / 数组 / "*"；path 支持精确字符串 / 正则
 //   （如 /avatar/ 前缀、/{id} 短链）；线性扫描、先注册先赢。
 // 分发时先查公开路由再查需鉴权路由，与原有顺序一致。

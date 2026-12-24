@@ -11,7 +11,7 @@
 //   启动侧调用：require("../scripts/migrate-json-index-to-jsonl.cjs").run({...})
 //   迁移失败只告警不阻塞启动 —— 索引读层同时兼容新旧两种格式，缺迁移也能跑。
 //
-// profile（业务语义只在这里；通用读写/校验全在 server/lib/jsonl-store.js）：
+// profile（业务语义只在这里；通用读写/校验全在 server/shared/store/jsonl-store.js）：
 //   gbmd  —— json/index/<游戏名>.json = {game, gb:{}, local:{}, name:{}} 三段 map
 //   iwara —— json/index/iwara-index.json = {<视频id>: entry} 扁平 map（或 {videos:{...}} 包裹形态）
 //            只迁总表：逐条 <id>.json sidecar 与 json/profile/ 一律不动
@@ -26,12 +26,12 @@
 const fs = require("fs");
 const path = require("path");
 
-// 定位通用存储层：组装后脚本在 <项目>/scripts/、库在 <项目>/server/lib/；
-// 在模板仓库内直接跑时库还在 templates/js/server/lib/。两条相对路径都试，避免因布局差异跑不起来。
+// 定位通用存储层：组装后脚本在 <项目>/scripts/、库在 <项目>/server/shared/store/；
+// 在模板仓库内直接跑时库还在 templates/js/server/shared/store/。两条相对路径都试，避免因布局差异跑不起来。
 function requireStore() {
   const candidates = [
-    path.join(__dirname, "..", "server", "lib", "jsonl-store.js"),
-    path.join(__dirname, "..", "js", "server", "lib", "jsonl-store.js")
+    path.join(__dirname, "..", "server", "shared", "store", "jsonl-store.js"),
+    path.join(__dirname, "..", "js", "server", "shared", "store", "jsonl-store.js")
   ];
   for (const p of candidates) {
     try { if (fs.existsSync(p)) return require(p); } catch (_) {}

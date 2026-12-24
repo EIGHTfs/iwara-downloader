@@ -11,8 +11,8 @@ const os = require("node:os");
 const path = require("node:path");
 
 // 同一份测试在两个位置跑：
-//   组装后的项目里 → test/…，库在 server/lib/、脚本在 scripts/
-//   模板仓库里     → templates/_downloader/test/…，库在 templates/js/server/lib/、脚本在 templates/tools/
+//   组装后的项目里 → test/…，库在 server/shared/store/、脚本在 scripts/
+//   模板仓库里     → templates/_downloader/test/…，库在 templates/js/server/shared/store/、脚本在 templates/tools/
 // 两条候选路径都试，避免因布局差异跑不起来。
 function pick(...cands) {
   for (const p of cands) {
@@ -21,8 +21,8 @@ function pick(...cands) {
   throw new Error("找不到模块：" + cands.join(" | "));
 }
 const store = pick(
-  path.join(__dirname, "..", "server", "lib", "jsonl-store.js"),
-  path.join(__dirname, "..", "..", "js", "server", "lib", "jsonl-store.js")
+  path.join(__dirname, "..", "server", "shared", "store", "jsonl-store.js"),
+  path.join(__dirname, "..", "..", "js", "server", "shared", "store", "jsonl-store.js")
 );
 const mig = pick(
   path.join(__dirname, "..", "scripts", "migrate-json-index-to-jsonl.cjs"),

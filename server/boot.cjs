@@ -18,5 +18,5 @@ process.on("unhandledRejection", (e) => {
   console.error("[fatal-guard] unhandledRejection（已拦截，进程继续）:", (e && e.stack) || e);
 });
 
-require("./lib/cjs-bootstrap.cjs");
+require("./shared/infra/cjs-bootstrap.cjs");
 require("./app.js");

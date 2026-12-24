@@ -32,8 +32,8 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-const jsonlStore = require("../server/lib/jsonl-store");
-const indexStore = require("../server/lib/index-store");
+const jsonlStore = require("../server/shared/store/jsonl-store");
+const indexStore = require("../server/shared/store/index-store");
 // ⚠ 不要在这里 require hash-index：它在**模块加载期**就解析 GBMD_JSON_DIR，
 //   顶部 require 会让它指向项目自己的 json/index（空），load() 测出来只有 1–2ms，假的。
 //   见 runLoad()：设好环境变量 + 清缓存后再 require。
@@ -159,8 +159,8 @@ function runLoad(indexDir) {
   process.env.GBMD_JSON_DIR = path.dirname(indexDir);
   const modPath = require.resolve("../server/lib/hash-index.js");
   delete require.cache[modPath];
-  delete require.cache[require.resolve("../server/lib/index-store.js")];
-  delete require.cache[require.resolve("../server/lib/jsonl-store.js")];
+  delete require.cache[require.resolve("../server/shared/store/index-store.js")];
+  delete require.cache[require.resolve("../server/shared/store/jsonl-store.js")];
   try {
     const hi = require(modPath);
     hi.load();

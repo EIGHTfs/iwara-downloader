@@ -37,7 +37,7 @@ else
 fi
 PID_FILE="$DATA_ROOT/${PROJECT_NAME}.pid"
 LOG_FILE="$DATA_ROOT/logs/server.log"
-# 与服务端同源：config.json 在 <数据根>/server/ 下（见 server/lib/config.js）
+# 与服务端同源：config.json 在 <数据根>/server/ 下（见 server/config.js）
 CONFIG_FILE="$DATA_ROOT/server/config.json"
 # 默认端口：优先读 server/config.schema.json 的 port.default —— 各项目端口不同
 #   （gallery 8081、gbmd/iwara 8642），通用脚本不该写死某一个项目的端口。

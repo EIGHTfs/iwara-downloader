@@ -68,7 +68,7 @@ exit /b 1
   rem .auto-update-pending.json，重启时先应用（旧进程已停、文件无锁），再启动。
   if exist ".auto-update-pending.json" (
     echo [UPDATE] 发现暂存更新，正在应用 ...
-    %NODE_BIN% server\update\apply-staged-update.cjs
+    %NODE_BIN% server\shared\update\apply-staged-update.cjs
     if errorlevel 1 echo [WARN] 暂存更新应用失败，继续用旧版本启动
   )
   if exist "%PID_FILE%" (
