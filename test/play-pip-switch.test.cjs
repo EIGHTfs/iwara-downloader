@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const log = makeLog("play-pip-switch");
-const SRC = fs.readFileSync(path.join(__dirname, "..", "web", "play-app.js"), "utf8");
+const SRC = fs.readFileSync(path.join(__dirname, "..", "web", "play", "play-app.js"), "utf8");
 
 loggedTest(log, "PiP 激活时切换视频走原地换源（switchUrl），不销毁重建播放器", async () => {
   assert.match(SRC, /function isPipActive\(\)/, "应有 isPipActive 判定函数");

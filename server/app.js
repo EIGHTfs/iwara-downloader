@@ -264,7 +264,7 @@ const server = http.createServer(async (req, res) => {
       const asFile = path.join(PUBLIC_DIR, pathname.slice(1));
       let isFile = false;
       try { isFile = fs.existsSync(asFile) && fs.statSync(asFile).isFile(); } catch (_) { isFile = false; }
-      if (!isFile) return serveStatic(req, res, "/play.html");
+      if (!isFile) return serveStatic(req, res, "/play/play.html");
     }
     // ---- 静态 ----
     // 首页（下载/设置）仍要登录；play.html 免登录，只播本机下载目录

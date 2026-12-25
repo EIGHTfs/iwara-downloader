@@ -6,6 +6,18 @@
 
 var SPEEDS = [1, 1.25, 1.5, 2, 3];
 var IS_MOBILE = /Mobi|Android|iPhone|iPad|iPod|HarmonyOS/i.test(navigator.userAgent || "");
+// 手势方向锁阈值：位移超过它才判定方向（区分「点」与「滑」）；横滑 seek 与竖滑音量共用同一阈值
+var GESTURE_THRESHOLD_PX = 12;
+
+// 手势方向判定（横滑 seek 与竖滑音量共用）：按两轴「累计位移」决定本次手势归谁。
+// 规则沿用最初的判定：|dy| > |dx| 判音量（vol），否则判进度（seek）——相等时归 seek。
+// 返回 null 表示还没到阈值（仍是「点」）；调用方拿到结果后锁定，全程不再改。
+function decideGestureMode(totalDx, totalDy) {
+  var horizontal = Math.abs(totalDx);
+  var vertical = Math.abs(totalDy);
+  if (Math.max(horizontal, vertical) < GESTURE_THRESHOLD_PX) return null;
+  return vertical > horizontal ? "vol" : "seek";
+}
 
 function speedBtnHtml(v) {
   return '<span class="art-speed-btn" style="font-size:12px;font-weight:700;letter-spacing:.5px;min-width:34px;text-align:center">' + v + 'x</span>';
@@ -136,8 +148,8 @@ function initHoldFastForward(art, ctx) {
     }
   }
   ctx.clearHold = clearHold; // 暴露给 initDragSeek：进入拖动时取消长按计时，避免拖动期间误触发 3x
-  art.template.$player.addEventListener("pointerup", clearHold);
-  art.template.$player.addEventListener("pointercancel", clearHold);
+  document.addEventListener("pointerup", clearHold);
+  document.addEventListener("pointercancel", clearHold);
   art.template.$player.addEventListener("pointerleave", clearHold);
 }
 
@@ -181,21 +193,40 @@ function initDragSeek(art, ctx) {
     var t = e.target;
     if (t && t.closest && t.closest(".art-bottom")) return;
     if (art.isLock) return;
+    // 只忽略「另一根指针」的按下（多指）；同一指针的按下视为新手势并重置状态
+    // （上次 pointerup 丢失造成的残留必须能被新按下清掉，否则手势永久卡在旧方向锁）
+    if (ctx.drag && ctx.drag.pointerId !== undefined && e.pointerId !== undefined && ctx.drag.pointerId !== e.pointerId) return;
     try { if (e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); } catch (_) {}
     ctx.suppressCtxMenu = true; // 按住期间不弹 contextmenu（与 4a 共用）
     var d = art.duration || 0;
     if (d > 0) {
-      ctx.drag = { startX: e.clientX, startTime: art.currentTime || 0, duration: d, width: player.clientWidth || 1, lastT: -1, seeking: false, wasPlaying: undefined };
+      ctx.drag = { pointerId: e.pointerId, startX: e.clientX, startTime: art.currentTime || 0, duration: d, width: player.clientWidth || 1, lastT: -1, seeking: false, wasPlaying: undefined };
     }
   });
   player.addEventListener("pointermove", function (e) {
     if (!ctx.drag || ctx.drag.seeking) return;
-    if (Math.abs(e.clientX - ctx.drag.startX) < 10) return; // 拖动阈值
+    // 只认发起手势的那根指针（多指触摸时第二指不参与判定）
+    if (ctx.drag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== ctx.drag.pointerId) return;
+    // 方向锁统一由 initVolumeSwipe 判定（它先注册、先执行）：锁成 vol 交给音量，
+    // 锁成 seek 才进入 seek；它还没判定（位移未过阈值）时这里按同一规则兜底判定。
+    var mode = ctx.volSwipe && ctx.volSwipe.mode;
+    if (!mode) {
+      var dx = e.clientX - ctx.drag.startX;
+      var dy = e.clientY - ctx.drag.startY;
+      var decided = decideGestureMode(dx, dy); // 同一判定规则（横滑 seek / 竖滑音量共用）
+      if (!decided) return;
+      mode = decided;
+      if (ctx.volSwipe) ctx.volSwipe.mode = mode; // 写回共享方向锁，避免竖滑/横滑同时生效
+    }
+    if (mode !== "seek") return;
     ctx.drag.seeking = true; // 进入拖动：取消长按计时（否则拖动超过 600ms 会被误判为长按快进）
     if (ctx.clearHold) ctx.clearHold();
   });
-  player.addEventListener("pointerup", function (e) {
+  // 松手/取消监听在 document 上：指针移出画面再松手也能收到（否则状态残留、方向锁清不掉）
+  document.addEventListener("pointerup", function (e) {
     if (ctx.drag) {
+      // 只认发起手势的指针：第二指的抬起不影响进行中的手势
+      if (ctx.drag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== ctx.drag.pointerId) return;
       if (ctx.drag.seeking) {
         var sec = snapToSec(targetTime(e));
         if (art.video) art.currentTime = sec; // 结束定格在最终整秒位置
@@ -207,9 +238,13 @@ function initDragSeek(art, ctx) {
       ctx.drag = null;
     }
   });
-  player.addEventListener("pointercancel", function () { ctx.drag = null; });
-  player.addEventListener("pointerleave", function () {
+  document.addEventListener("pointercancel", function (e) {
+    if (ctx.drag && ctx.drag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== ctx.drag.pointerId) return;
+    ctx.drag = null;
+  });
+  player.addEventListener("pointerleave", function (e) {
     if (ctx.drag && ctx.drag.seeking) return; // 拖出画面继续拖
+    if (ctx.drag && ctx.drag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== ctx.drag.pointerId) return;
     ctx.drag = null;
   });
 }
@@ -222,16 +257,21 @@ function initVolumeSwipe(art, ctx) {
   var player = art.template.$player;
   // 触摸拖动不被浏览器滚动接管（移动端画面竖滑音量；桌面 pointer 无碍）
   try { player.style.touchAction = "none"; art.template.$video.style.touchAction = "none"; } catch (_) {}
-  var THRESH = 12; // 首个位移判定阈值：超过才锁定方向（区分「点」与「滑」）
+  var THRESH = GESTURE_THRESHOLD_PX; // 首个位移判定阈值：超过才锁定方向（区分「点」与「滑」）
 
   function onMove(e) {
     var g = ctx.volSwipe;
     if (!g) return;
+    // 只认发起手势的那根指针（多指触摸时第二指不参与判定）
+    if (g.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== g.pointerId) return;
     if (!g.mode) {
       var dx = (e.clientX !== undefined ? e.clientX : e.touches[0].clientX) - g.startX;
       var dy = (e.clientY !== undefined ? e.clientY : e.touches[0].clientY) - g.startY;
-      if (Math.abs(dx) < THRESH && Math.abs(dy) < THRESH) return; // 未过阈值：仍是「点」
-      g.mode = Math.abs(dy) > Math.abs(dx) ? "vol" : "seek"; // 锁定方向
+      // 有位移就取消长按计时（哪怕还没到判定阈值）：按住后开始滑动就不是长按
+      if (ctx.clearHold && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) ctx.clearHold();
+      var decided = decideGestureMode(dx, dy); // 两轴累计位移判定：横滑 seek / 竖滑音量
+      if (!decided) return;
+      g.mode = decided; // 锁定方向
       if (ctx.clearHold) ctx.clearHold(); // 进入手势：取消长按快进计时
       ctx.tapArmed = false; // 进入手势：取消「点击即播」，防松开误触发播放
       if (g.mode === "seek") return; // 横滑交给 initDragSeek 的 document 级拖动
@@ -246,8 +286,11 @@ function initVolumeSwipe(art, ctx) {
     if (v > 0 && art.video.muted) art.video.muted = false;
     art.notice.show = "音量 " + Math.round(v * 100) + "%";
   }
-  function onEnd() {
-    if (ctx.volSwipe) { ctx.volSwipe = null; }
+  function onEnd(e) {
+    if (!ctx.volSwipe) return;
+    // 只认发起手势的那根指针：第二指的抬起不影响进行中的手势
+    if (ctx.volSwipe.pointerId !== undefined && e && e.pointerId !== undefined && e.pointerId !== ctx.volSwipe.pointerId) return;
+    ctx.volSwipe = null;
     // notice 不需要手动清：ArtPlayer 会自动淡出
   }
 
@@ -256,16 +299,21 @@ function initVolumeSwipe(art, ctx) {
     var t = e.target;
     if (t && t.closest && t.closest(".art-bottom")) return;
     if (art.isLock) return;
+    // 只忽略「另一根指针」的按下（多指）；同一指针的按下视为新手势并重置状态。
+    // 不能写成「有状态就 return」：只要有一次 pointerup 没送达（拖出画面松手、指针捕获失效），
+    // 状态就残留，之后所有按下都被拦、方向锁永久卡在旧值（表现为只剩 seek、音量再也调不了）。
+    if (ctx.volSwipe && ctx.volSwipe.pointerId !== undefined && e.pointerId !== undefined && ctx.volSwipe.pointerId !== e.pointerId) return;
     try { if (e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); } catch (_) {}
     var startX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] && e.touches[0].clientX);
     var startY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] && e.touches[0].clientY);
     var baseVol = (art.video && art.video.volume !== undefined) ? art.video.volume : (art.volume || 0.7);
-    ctx.volSwipe = { startX, startY, base: baseVol, mode: null };
+    ctx.volSwipe = { pointerId: e.pointerId, startX, startY, base: baseVol, mode: null };
     ctx.suppressCtxMenu = true; // 按住期间不弹 contextmenu（与 4a/4b 共用）
   });
   player.addEventListener("pointermove", onMove);
-  player.addEventListener("pointerup", onEnd);
-  player.addEventListener("pointercancel", onEnd);
+  // 松手/取消监听在 document 上：指针移出画面再松手也能收到（否则状态残留、方向锁清不掉）
+  document.addEventListener("pointerup", onEnd);
+  document.addEventListener("pointercancel", onEnd);
   player.addEventListener("pointerleave", function () {
     // 拖出画面：竖滑音量继续（与 seek 一致，不中途打断）；非活动态才清
     if (!ctx.volSwipe) return;
@@ -278,6 +326,8 @@ function initVolumeSwipe(art, ctx) {
       var t = e.target;
       if (t && t.closest && t.closest(".art-bottom")) return;
       if (art.isLock) return;
+      // pointer 通道已建状态（pointerdown 先于 touchstart 派发）：不覆盖，避免把已锁定的方向清掉
+      if (ctx.volSwipe) return;
       var tc = e.touches[0];
       ctx.volSwipe = { startX: tc.clientX, startY: tc.clientY, base: (art.video && art.video.volume !== undefined) ? art.video.volume : 0.7, mode: null };
       ctx.suppressCtxMenu = true;

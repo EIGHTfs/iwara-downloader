@@ -28,18 +28,30 @@ function collectStaticRefs(htmlText) {
   return refs;
 }
 
-loggedTest(log, "web/*.html 的静态 link/script/img 引用都能在 web/ 下找到文件", async () => {
-  const htmlFiles = fs.readdirSync(WEB_DIR).filter((f) => f.endsWith(".html"));
+// 递归收集 web/ 下所有 html（播放页在 web/play/ 子目录）
+function collectHtmlFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collectHtmlFiles(full));
+    else if (entry.name.endsWith(".html")) out.push(full);
+  }
+  return out;
+}
+
+loggedTest(log, "web/**/*.html 的静态 link/script/img 引用都能找到文件", async () => {
+  const htmlFiles = collectHtmlFiles(WEB_DIR);
   assert.ok(htmlFiles.length > 0, "web/ 下应有 html 页面");
   const missing = [];
   let checked = 0;
   for (const file of htmlFiles) {
-    const html = fs.readFileSync(path.join(WEB_DIR, file), "utf8");
+    const html = fs.readFileSync(file, "utf8");
+    const fileDir = path.dirname(file);
     for (const ref of collectStaticRefs(html)) {
-      const rel = ref.startsWith("/") ? ref.slice(1) : ref;
-      const target = path.join(WEB_DIR, rel);
+      // 绝对路径相对 web/ 根；相对路径相对 html 所在目录（play.html 在 web/play/ 下）
+      const target = ref.startsWith("/") ? path.join(WEB_DIR, ref.slice(1)) : path.join(fileDir, ref);
       checked += 1;
-      if (!fs.existsSync(target)) missing.push(file + " -> " + ref);
+      if (!fs.existsSync(target)) missing.push(path.relative(WEB_DIR, file) + " -> " + ref);
     }
   }
   log.info("扫描 " + htmlFiles.length + " 个 html，" + checked + " 个静态引用");
@@ -47,8 +59,8 @@ loggedTest(log, "web/*.html 的静态 link/script/img 引用都能在 web/ 下�
 });
 
 loggedTest(log, "html 不得再引用已拆掉的 style.css（样式已改 styles/*.css 分文件）", async () => {
-  const htmlFiles = fs.readdirSync(WEB_DIR).filter((f) => f.endsWith(".html"));
-  const bad = htmlFiles.filter((f) => fs.readFileSync(path.join(WEB_DIR, f), "utf8").includes('href="style.css"'));
+  const htmlFiles = collectHtmlFiles(WEB_DIR);
+  const bad = htmlFiles.filter((f) => fs.readFileSync(f, "utf8").includes('href="style.css"'));
   assert.deepEqual(bad, [], "这些页面还在引用 style.css：" + bad.join(", "));
   assert.equal(fs.existsSync(path.join(WEB_DIR, "style.css")), false, "web/style.css 不应存在（已拆 styles/）");
 });
