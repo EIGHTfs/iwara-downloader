@@ -62,6 +62,8 @@ var art = null;
 var allVideos = [];
 var displayedCount = 0;
 var loadingVideo = false; // 防止并发加载
+// 当前视频是否为边下边播（seek 限制监听里读取；原地换源后需同步更新）
+var currentPartial = false;
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -173,14 +175,15 @@ function initPlayer(info, poster) {
   art.on("error", function (err) {
     $("#err").textContent = (err && err.message) || "播放失败";
   });
-  if (info.partial) {
-    $("#err").textContent = "边下边播：进度条只到已写入部分，拖到后面会回到已缓存处。下完刷新看全片。";
-    art.on("video:seeking", function () {
-      var v = art.video;
-      if (!v || !isFinite(v.duration) || v.duration <= 0) return;
-      if (v.currentTime > v.duration - 0.25) v.currentTime = Math.max(0, v.duration - 0.5);
-    });
-  }
+  // 边下边播：进度条只覆盖已写入部分，拖过尾部会被拉回；提示与状态由 applyPartialNotice 维护
+  // （原地换源时也要同步，所以 currentPartial 提到模块级）
+  applyPartialNotice(info);
+  art.on("video:seeking", function () {
+    if (!currentPartial) return;
+    var v = art.video;
+    if (!v || !isFinite(v.duration) || v.duration <= 0) return;
+    if (v.currentTime > v.duration - 0.25) v.currentTime = Math.max(0, v.duration - 0.5);
+  });
   // 自动连播：播完自动播放下一个（当前排序顺序）；列表末尾播完停止
   art.on("video:ended", function () {
     if (!autoNext) return;
@@ -196,6 +199,47 @@ function initPlayer(info, poster) {
       }
     }
   });
+}
+
+// ═══ 画中画（PiP）切换：复用同一个 video 元素换源 ═══
+// 为什么需要：切换视频若走 initPlayer 的 destroy + 重建，旧 video 元素被移出 DOM，
+// 画中画窗口随之退出；而新 video 元素不会自动进入画中画（无用户手势时
+// requestPictureInPicture() 会被浏览器拒绝）。复用同一 video 元素换源，小窗就能跟着切。
+function isPipActive() {
+  try {
+    return !!(art && art.video && document.pictureInPictureElement === art.video);
+  } catch (_) { return false; }
+}
+
+// 边下边播提示与状态：initPlayer 与原地换源共用
+function applyPartialNotice(info) {
+  currentPartial = !!(info && info.partial);
+  $("#err").textContent = currentPartial
+    ? "边下边播：进度条只到已写入部分，拖到后面会回到已缓存处。下完刷新看全片。"
+    : "";
+}
+
+// 原地换源：不销毁播放器，复用当前 video 元素（画中画保持不中断）
+function switchSourceInPlace(info) {
+  var nextUrl = "/api/play?id=" + encodeURIComponent(id);
+  try {
+    art.poster = thumbUrl(id);
+    art.type = (info.ext || "").replace(/^\./, "") || "mp4";
+    // 缩略图插件按视频注册：先摘掉旧视频的，换源完成后再按新视频挂上
+    try { art.plugins.remove("artplayerPluginVttThumbnail"); } catch (_) {}
+    applyPartialNotice(info);
+    art.switchUrl(nextUrl).then(function () {
+      if (info.thumbVtt && typeof artplayerPluginVttThumbnail === "function") {
+        try { art.plugins.add(artplayerPluginVttThumbnail({ vtt: info.thumbVtt })); } catch (_) {}
+      }
+      // 播完时播放器处于暂停态，switchUrl 内部不会自动续播，这里显式开播
+      try { art.play(); } catch (_) {}
+    }).catch(function () {
+      initPlayer(info, thumbUrl(id)); // 换源失败回退到重建
+    });
+  } catch (_) {
+    initPlayer(info, thumbUrl(id));
+  }
 }
 
 // ═══ 播放列表模块（排序/分组/自动连播/持久化）见 play-list.js ═══
@@ -406,7 +450,9 @@ function loadVideo(newId) {
       if (!j) return;
       if (!j.ok) throw new Error(j.error || "读取失败");
       renderVideoMeta(j);
-      initPlayer(j, thumbUrl(id));
+      // 画中画激活时原地换源（复用当前 video 元素）：销毁重建会移除旧 video，小窗随之退出
+      if (isPipActive() && j.hasFile) switchSourceInPlace(j);
+      else initPlayer(j, thumbUrl(id));
       // 【原代码】setTimeout(refreshCurrentThumb, 500/2000) 等抽帧后强刷。
       // 【改为】已有封面不覆盖，不必强刷。
     })
