@@ -163,7 +163,7 @@ async function main() {
     } catch (e) { check("旧项目 renderAuthor 执行", false, String(e.message)); }
   } else { console.log("  - 旧项目 renderAuthor 未提取到，跳过"); }
 
-  const newSrc = extractFunction(NEW_JS, "renderAuthor") || extractFunction("./web/play-app.js", "renderAuthor");
+  const newSrc = extractFunction(NEW_JS, "renderAuthor") || extractFunction("./web/play/play-app.js", "renderAuthor");
   if (newSrc) {
     try {
       const out = runRenderAuthor(newSrc);

@@ -15,7 +15,7 @@ const { JSDOM } = require("jsdom");
 
   const appJs = fs.readFileSync(path.join(__dirname, "..", "web", "app.js"), "utf8")
     .replace(/\ninit\(\);\s*$/, "\n// init 由测试手动驱动");
-  const prJs = fs.readFileSync(path.join(__dirname, "..", "web", "partial-refresh.js"), "utf8");
+  const prJs = fs.readFileSync(path.join(__dirname, "..", "web", "js", "partial-refresh.js"), "utf8");
 
   // 内联 <script> 注入（与真实浏览器 script 语义一致：var/function 进 window 全局）。
   // 不用 win.eval —— jsdom 的 eval 作用域与 <script> 不同，跨文件找不到函数。

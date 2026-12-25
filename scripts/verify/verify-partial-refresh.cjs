@@ -13,7 +13,7 @@ const { JSDOM } = require("jsdom");
     console.log((ok ? "  ✓ " : "  ✗ ") + name + (detail ? "  [" + detail + "]" : ""));
   };
 
-  const prJs = fs.readFileSync(path.join(__dirname, "..", "web", "partial-refresh.js"), "utf8");
+  const prJs = fs.readFileSync(path.join(__dirname, "..", "web", "js", "partial-refresh.js"), "utf8");
   const dom = new JSDOM(`<!DOCTYPE html><html><body><div id="list"></div><div id="txt">旧值</div></body></html>`, { runScripts: "outside-only" });
   const { window } = dom;
   // 内联 script 注入（与真实浏览器语义一致）

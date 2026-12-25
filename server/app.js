@@ -257,6 +257,12 @@ const server = http.createServer(async (req, res) => {
     // ---- 业务路由（/api/*）----
     const h = registry.match(method, pathname);
     if (h) return await h(req, res, parsed);
+    // ---- 旧播放页地址 /play.html → /play/play.html（2026-12-25 播放页整组搬到 web/play/ 后加的兼容 302）----
+    if ((method === "GET" || method === "HEAD") && pathname === "/play.html") {
+      res.writeHead(302, { Location: "/play/play.html" + (parsed.search || "") });
+      res.end();
+      return;
+    }
     // ---- 播放短链 /{id} ----
     // 地址栏不要 play.html#id=；单段路径且像视频 id、PUBLIC 里没有同名文件 → 吐 play.html。
     // /api、/app.js、/login.html 不碰（正则不含 / 与 .）。
