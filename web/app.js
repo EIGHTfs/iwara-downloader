@@ -24,7 +24,7 @@ var IwaraWeb = (() => {
     init: () => init
   });
 
-  // web/src/api.ts
+  // web/shared/src/api.ts
   var AUTH_TOKEN_KEY = "auth-token";
   function readAuthToken() {
     try {
@@ -39,13 +39,19 @@ var IwaraWeb = (() => {
     } catch (_) {
     }
   }
+  function withAuth(opts) {
+    const o = Object.assign({}, opts || {});
+    const t = readAuthToken();
+    if (t) o.headers = Object.assign({}, o.headers || {}, { Authorization: "Bearer " + t });
+    return o;
+  }
   async function api(path, method = "GET", body) {
     const opts = { method, headers: {}, credentials: "same-origin" };
     if (body !== void 0) {
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(body);
     }
-    const r = await fetch(path, opts);
+    const r = await fetch(path, withAuth(opts));
     if (r.status === 401) {
       location.href = "/login.html";
       throw new Error("未登录");
@@ -72,54 +78,29 @@ var IwaraWeb = (() => {
     };
   })();
 
-  // web/src/state.ts
+  // web/shared/src/state.ts
   var settings = null;
   var searchResults = [];
-  var followingLoaded = false;
-  var taskPollTimer = null;
   var searchPollTimer = null;
-  var likedMeta = { liked: /* @__PURE__ */ new Set(), followed: /* @__PURE__ */ new Set() };
-  var likedMetaLoaded = false;
-  var lastLikedMtime = 0;
+  var taskPollTimer = null;
   var _toastTimer = null;
-  var followingUsers = [];
-  var browseTargetInput = null;
-  var lastBytes = /* @__PURE__ */ new Map();
   function setSettings(value) {
     settings = value;
   }
   function setSearchResults(value) {
     searchResults = value;
   }
-  function setFollowingLoaded(value) {
-    followingLoaded = value;
+  function setSearchPollTimer(value) {
+    searchPollTimer = value;
   }
   function setTaskPollTimer(value) {
     taskPollTimer = value;
   }
-  function setSearchPollTimer(value) {
-    searchPollTimer = value;
-  }
-  function setLikedMeta(value) {
-    likedMeta = value;
-  }
-  function setLikedMetaLoaded(value) {
-    likedMetaLoaded = value;
-  }
-  function setLastLikedMtime(value) {
-    lastLikedMtime = value;
-  }
   function setToastTimer(value) {
     _toastTimer = value;
   }
-  function setFollowingUsers(value) {
-    followingUsers = value;
-  }
-  function setBrowseTargetInput(value) {
-    browseTargetInput = value;
-  }
 
-  // web/src/utils.ts
+  // web/shared/src/utils.ts
   var $ = (sel) => document.querySelector(sel);
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -144,56 +125,21 @@ var IwaraWeb = (() => {
       el.classList.remove("show");
     }, 3200));
   }
-  function fmtSize(b) {
-    if (!b) return "";
-    const u = ["B", "KB", "MB", "GB"];
-    let i = 0, n = b;
-    while (n >= 1024 && i < u.length - 1) {
-      n /= 1024;
-      i++;
-    }
-    return n.toFixed(1) + " " + u[i];
-  }
   function fmtSpeed(s) {
     if (!s || s <= 0) return "";
     return s >= 1048576 ? (s / 1048576).toFixed(2) + " MB/s" : Math.round(s / 1024) + " KB/s";
   }
-  function updateSpeedHud(task) {
-    const el = $("#speedHud");
-    if (!el) return;
-    const sp = task && task.totalSpeed ? task.totalSpeed : 0;
-    if (sp > 0) {
-      el.hidden = false;
-      el.textContent = "⬇ " + fmtSpeed(sp);
-    } else {
-      el.hidden = true;
-    }
+  function fmtSize(n) {
+    const b = Number(n);
+    if (!b || b < 0) return "";
+    if (b < 1024) return Math.round(b) + " B";
+    if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+    if (b < 1073741824) return (b / 1048576).toFixed(1) + " MB";
+    if (b < 1099511627776) return (b / 1073741824).toFixed(2) + " GB";
+    return (b / 1099511627776).toFixed(2) + " TB";
   }
   function diffArrow(from, to) {
     return '<span class="diff-from">' + esc(from) + '</span> → <span class="diff-to">' + esc(to) + "</span>";
-  }
-  function parseVideoIds(text) {
-    return String(text || "").split("\n").map((s) => s.trim()).filter(Boolean).map((s) => {
-      const m = s.match(/(?:video|v)\/([\w-]+)/i);
-      return m ? m[1] : s.replace(/^https?:\/\/[^/]+\//, "").split("?")[0].trim();
-    }).filter((s) => /^[\w-]+$/.test(s));
-  }
-  function showFeedback(msg, type) {
-    let el = $("#feedbackToast");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "feedbackToast";
-      el.style.cssText = "position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 20px;border-radius:8px;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.3);transition:opacity .3s";
-      document.body.appendChild(el);
-    }
-    el.textContent = msg;
-    el.style.background = type === "ok" ? "#1e7d32" : "#c62828";
-    el.style.color = "#fff";
-    el.style.opacity = "1";
-    clearTimeout(el._t);
-    el._t = setTimeout(() => {
-      el.style.opacity = "0";
-    }, 2500);
   }
 
   // web/src/clock.ts
@@ -284,7 +230,34 @@ var IwaraWeb = (() => {
     }
   }
 
-  // web/src/tabs.ts
+  // web/src/state.ts
+  var followingLoaded = false;
+  var likedMeta = { liked: /* @__PURE__ */ new Set(), followed: /* @__PURE__ */ new Set() };
+  var likedMetaLoaded = false;
+  var lastLikedMtime = 0;
+  var followingUsers = [];
+  var browseTargetInput = null;
+  var lastBytes = /* @__PURE__ */ new Map();
+  function setFollowingLoaded(value) {
+    followingLoaded = value;
+  }
+  function setLikedMeta(value) {
+    likedMeta = value;
+  }
+  function setLikedMetaLoaded(value) {
+    likedMetaLoaded = value;
+  }
+  function setLastLikedMtime(value) {
+    lastLikedMtime = value;
+  }
+  function setFollowingUsers(value) {
+    followingUsers = value;
+  }
+  function setBrowseTargetInput(value) {
+    browseTargetInput = value;
+  }
+
+  // web/shared/src/tabs.ts
   function bindTabs() {
     document.querySelectorAll(".tab").forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -308,6 +281,42 @@ var IwaraWeb = (() => {
   function switchTab(name) {
     const tab = document.querySelector(`.tab[data-tab="${name}"]`);
     if (tab) tab.click();
+  }
+
+  // web/src/utils.ts
+  function updateSpeedHud(task) {
+    const el = $("#speedHud");
+    if (!el) return;
+    const sp = task && task.totalSpeed ? task.totalSpeed : 0;
+    if (sp > 0) {
+      el.hidden = false;
+      el.textContent = "⬇ " + fmtSpeed(sp);
+    } else {
+      el.hidden = true;
+    }
+  }
+  function parseVideoIds(text) {
+    return String(text || "").split("\n").map((s) => s.trim()).filter(Boolean).map((s) => {
+      const m = s.match(/(?:video|v)\/([\w-]+)/i);
+      return m ? m[1] : s.replace(/^https?:\/\/[^/]+\//, "").split("?")[0].trim();
+    }).filter((s) => /^[\w-]+$/.test(s));
+  }
+  function showFeedback(msg, type) {
+    let el = $("#feedbackToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "feedbackToast";
+      el.style.cssText = "position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 20px;border-radius:8px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.3);transition:opacity .3s";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.background = type === "ok" ? "#1e7d32" : "#c62828";
+    el.style.color = "#fff";
+    el.style.opacity = "1";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => {
+      el.style.opacity = "0";
+    }, 2500);
   }
 
   // web/src/search.ts
@@ -1602,29 +1611,26 @@ var IwaraWeb = (() => {
     }
   }
 
-  // web/src/theme.ts
-  function bindTheme() {
+  // web/shared/src/theme.ts
+  function bindTheme(storageKey) {
     const btn = $("#themeBtn");
-    const apply = (th2) => {
-      if (th2 === "night") document.documentElement.setAttribute("data-theme", "night");
-      else document.documentElement.removeAttribute("data-theme");
-      btn.textContent = th2 === "night" ? "☀ 白天" : "🌙 夜间";
-    };
-    let th = "day";
-    try {
-      th = localStorage.getItem("iwara-theme") || "day";
-    } catch (_) {
-    }
-    apply(th);
-    btn.addEventListener("click", () => {
-      th = th === "night" ? "day" : "night";
+    const isNight = () => document.documentElement.getAttribute("data-theme") === "night";
+    const apply = () => {
+      if (btn) btn.textContent = isNight() ? "☀️ 白天" : "🌙 夜间";
       try {
-        localStorage.setItem("iwara-theme", th);
+        localStorage.setItem(storageKey, isNight() ? "night" : "day");
       } catch (_) {
       }
-      apply(th);
+    };
+    if (btn) btn.addEventListener("click", () => {
+      if (isNight()) document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", "night");
+      apply();
     });
+    apply();
   }
+
+  // web/shared/src/session.ts
   function bindLogout() {
     $("#logoutBtn").addEventListener("click", async () => {
       try {
@@ -1639,7 +1645,7 @@ var IwaraWeb = (() => {
   // web/src/main.ts
   async function init() {
     bindTabs();
-    bindTheme();
+    bindTheme("iwara-theme");
     bindBatch();
     bindProgress();
     bindSearch();

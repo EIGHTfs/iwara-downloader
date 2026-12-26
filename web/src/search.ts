@@ -1,8 +1,10 @@
-import { api } from "./api.ts";
+import { api } from "../shared/src/api.ts";
 import { bindFollowingCombo, loadFollowingUsers, refreshLikedMeta, updateLikedBadges } from "./liked.ts";
-import { likedMeta, searchPollTimer, searchResults, setSearchPollTimer, setSearchResults, settings } from "./state.ts";
-import { switchTab } from "./tabs.ts";
-import { $, esc, setStatus, showFeedback } from "./utils.ts";
+import { searchPollTimer, searchResults, setSearchPollTimer, setSearchResults, settings } from "../shared/src/state.ts";
+import { likedMeta } from "./state.ts";
+import { switchTab } from "../shared/src/tabs.ts";
+import { $, esc, setStatus } from "../shared/src/utils.ts";
+import { showFeedback } from "./utils.ts";
 
 export function videoId(v) {
   return String((v && (v.id || v.modId)) || "");

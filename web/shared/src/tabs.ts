@@ -1,3 +1,4 @@
+// 内核：标签页切换（tab 条 + 面板容器，DOM 约定 .tab[data-tab] / #panel-<id>）
 import { $ } from "./utils.ts";
 
 export function bindTabs() {

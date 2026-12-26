@@ -1,7 +1,8 @@
-import { api } from "./api.ts";
+import { api } from "../shared/src/api.ts";
 import { kwType, onKwTypeChange, runUserVideos, videoId } from "./search.ts";
-import { followingLoaded, followingUsers, lastLikedMtime, likedMeta, likedMetaLoaded, searchResults, setFollowingLoaded, setFollowingUsers, setLastLikedMtime, setLikedMeta, setLikedMetaLoaded, settings } from "./state.ts";
-import { $, esc, setStatus } from "./utils.ts";
+import { searchResults, settings } from "../shared/src/state.ts";
+import { followingLoaded, followingUsers, lastLikedMtime, likedMeta, likedMetaLoaded, setFollowingLoaded, setFollowingUsers, setLastLikedMtime, setLikedMeta, setLikedMetaLoaded } from "./state.ts";
+import { $, esc, setStatus } from "../shared/src/utils.ts";
 
 export async function refreshLikedMeta() {
   const prevMtime = lastLikedMtime;

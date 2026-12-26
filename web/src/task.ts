@@ -1,8 +1,10 @@
-import { api } from "./api.ts";
+import { api } from "../shared/src/api.ts";
 import { refreshLikedMeta, updateLikedBadges } from "./liked.ts";
-import { lastBytes, searchResults, setTaskPollTimer, taskPollTimer } from "./state.ts";
-import { switchTab } from "./tabs.ts";
-import { $, esc, fmtSize, fmtSpeed, parseVideoIds, setStatus, showFeedback, updateSpeedHud } from "./utils.ts";
+import { searchResults, setTaskPollTimer, taskPollTimer } from "../shared/src/state.ts";
+import { lastBytes } from "./state.ts";
+import { switchTab } from "../shared/src/tabs.ts";
+import { $, esc, fmtSize, fmtSpeed, setStatus } from "../shared/src/utils.ts";
+import { parseVideoIds, showFeedback, updateSpeedHud } from "./utils.ts";
 
 export function bindBatch() {
   $("#batchBtn").addEventListener("click", async () => {

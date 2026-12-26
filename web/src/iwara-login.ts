@@ -1,5 +1,5 @@
-import { api } from "./api.ts";
-import { $ } from "./utils.ts";
+import { api } from "../shared/src/api.ts";
+import { $ } from "../shared/src/utils.ts";
 
 export function formatIwaraRemain(r) {
   if (!r || r.remainingDays == null) return "";

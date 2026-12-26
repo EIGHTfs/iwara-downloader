@@ -1,9 +1,11 @@
-import { api } from "./api.ts";
+import { api } from "../shared/src/api.ts";
 import { formatIwaraLoginBlock, refreshIwaraBadge, updateIwaraUserBadge } from "./iwara-login.ts";
 import { loadFollowingUsers } from "./liked.ts";
 import { kwType } from "./search.ts";
-import { browseTargetInput, setBrowseTargetInput, setSettings, settings } from "./state.ts";
-import { $, diffArrow, esc, setStatus, showFeedback, showToast } from "./utils.ts";
+import { setSettings, settings } from "../shared/src/state.ts";
+import { browseTargetInput, setBrowseTargetInput } from "./state.ts";
+import { $, diffArrow, esc, setStatus, showToast } from "../shared/src/utils.ts";
+import { showFeedback } from "./utils.ts";
 
 export async function checkAria2Device(pathStr) {
   const badge = $("#aria2SameBadge");

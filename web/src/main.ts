@@ -1,18 +1,19 @@
-import { api } from "./api.ts";
+import { api } from "../shared/src/api.ts";
 import { tickClock } from "./clock.ts";
 import { refreshIwaraBadge } from "./iwara-login.ts";
 import { ensureLikedMeta, loadFollowingUsers } from "./liked.ts";
 import { bindSearch, kwType, renderSearchResults, startSearchPoll } from "./search.ts";
 import { bindBrowse, bindSettings, fillSettings } from "./settings.ts";
-import { searchResults, setSearchResults, settings } from "./state.ts";
-import { bindTabs } from "./tabs.ts";
+import { searchResults, setSearchResults, settings } from "../shared/src/state.ts";
+import { bindTabs } from "../shared/src/tabs.ts";
 import { bindBatch, bindProgress } from "./task.ts";
-import { bindLogout, bindTheme } from "./theme.ts";
-import { $ } from "./utils.ts";
+import { bindTheme } from "../shared/src/theme.ts";
+import { bindLogout } from "../shared/src/session.ts";
+import { $ } from "../shared/src/utils.ts";
 
 export async function init() {
   bindTabs();
-  bindTheme();
+  bindTheme("iwara-theme");
   bindBatch();
   bindProgress();
   bindSearch();

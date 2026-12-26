@@ -1,4 +1,4 @@
-import { $ } from "./utils.ts";
+import { $ } from "../shared/src/utils.ts";
 
 export function tickClock() {
   const dateEl = $("#serverDate");
