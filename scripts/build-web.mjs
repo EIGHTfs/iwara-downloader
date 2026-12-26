@@ -25,7 +25,7 @@ const require = createRequire(import.meta.url);
 const esbuild = require(process.env.ESBUILD_PATH || "esbuild");
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ENTRY_FILE = path.join(projectRoot, "web/src/main.ts");
+const ENTRY_FILE = path.join(projectRoot, "web/product/main.ts");
 const OUTPUT_FILE = path.join(projectRoot, "web/app.js");
 
 // 产物头部标记：让后来者一眼看出这是生成物，不要直接编辑。

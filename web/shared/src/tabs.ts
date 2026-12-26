@@ -23,3 +23,17 @@ export function switchTab(name) {
   const tab = document.querySelector(`.tab[data-tab="${name}"]`);
   if (tab) tab.click();
 }
+
+/** 按 manifest 渲染 tab 条（#tabs 容器）；页面 HTML 里不再写死 tab 节点。 */
+export function renderTabBar(tabs: { id: string; label: string }[]) {
+  const bar = $("#tabs");
+  if (!bar) return;
+  bar.innerHTML = "";
+  tabs.forEach((t, i) => {
+    const el = document.createElement("div");
+    el.className = "tab" + (i === 0 ? " active" : "");
+    el.dataset.tab = t.id;
+    el.textContent = t.label;
+    bar.appendChild(el);
+  });
+}
