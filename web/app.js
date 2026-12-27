@@ -155,6 +155,20 @@ var IwaraWeb = (() => {
       bar.appendChild(el);
     });
   }
+  function mountPanels(tabs) {
+    const container = $(".container");
+    if (!container) return;
+    tabs.forEach((t, i) => {
+      let panel = $("#panel-" + t.id);
+      if (!panel) {
+        panel = document.createElement("div");
+        panel.className = "tab-panel" + (i === 0 ? " active" : "");
+        panel.id = "panel-" + t.id;
+        container.appendChild(panel);
+      }
+      if (t.html !== void 0) panel.innerHTML = t.html;
+    });
+  }
 
   // web/shared/src/theme.ts
   function bindTheme(storageKey) {
@@ -189,6 +203,13 @@ var IwaraWeb = (() => {
 
   // web/shared/src/settings-container.ts
   async function mountSettingsSections(sections, ctx) {
+    const host = $("#panel-settings");
+    if (host && sections.some((section) => section.html)) {
+      host.innerHTML = "";
+      for (const section of sections) {
+        if (section.html) host.insertAdjacentHTML("beforeend", section.html);
+      }
+    }
     for (const section of sections) {
       if (section.mount) await section.mount(ctx);
     }
@@ -218,6 +239,7 @@ var IwaraWeb = (() => {
     } catch (_) {
     }
     renderTabBar(manifest2.tabs);
+    mountPanels(manifest2.tabs);
     bindTabs();
     bindTheme(manifest2.brand.themeKey || manifest2.brand.prefix + "-theme");
     bindLogout();

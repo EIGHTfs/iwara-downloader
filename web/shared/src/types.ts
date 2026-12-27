@@ -19,13 +19,17 @@ export interface KernelContext {
 export interface TabDecl {
   id: string;
   label: string;
-  /** 挂载该 tab 的行为（绑定事件 / 渲染内容）；可返回 Promise */
+  /** 面板 HTML 模板（内核注入 #panel-<id>；产品提供） */
+  html?: string;
+  /** 挂载该 tab 的行为（绑定事件）；可返回 Promise */
   mount?: (ctx: KernelContext) => void | Promise<void>;
 }
 
 export interface SettingsSectionDecl {
   id: string;
   title: string;
+  /** 分区 HTML（卡片块，内核按序注入 #panel-settings；产品提供） */
+  html?: string;
   /** 挂载该设置分区的行为（绑定事件 / 回填） */
   mount?: (ctx: KernelContext) => void | Promise<void>;
 }

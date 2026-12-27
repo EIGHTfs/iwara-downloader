@@ -37,3 +37,19 @@ export function renderTabBar(tabs: { id: string; label: string }[]) {
     bar.appendChild(el);
   });
 }
+
+/** 按 manifest 建面板容器并注入模板（#panel-<id> 不存在则创建，放在 .container 里 #tabs 之后）。 */
+export function mountPanels(tabs: { id: string; html?: string }[]) {
+  const container = $(".container");
+  if (!container) return;
+  tabs.forEach((t, i) => {
+    let panel = $("#panel-" + t.id);
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.className = "tab-panel" + (i === 0 ? " active" : "");
+      panel.id = "panel-" + t.id;
+      container.appendChild(panel);
+    }
+    if (t.html !== undefined) panel.innerHTML = t.html;   // 未提供 html 时保留页面原有内容
+  });
+}
