@@ -278,6 +278,158 @@ var IwaraWeb = (() => {
     browseTargetInput = value;
   }
 
+  // web/src/liked.ts
+  async function refreshLikedMeta() {
+    const prevMtime = lastLikedMtime;
+    try {
+      const r = await api("/api/liked-state");
+      if (!r || !r.ok) return { changed: false };
+      setLikedMeta({
+        liked: new Set(Array.isArray(r.liked) ? r.liked : []),
+        followed: new Set((r.followed || []).map((u) => u && u.userId).filter(Boolean))
+      });
+      setLikedMetaLoaded(true);
+      if (typeof r.mtime === "number" && r.mtime > 0) setLastLikedMtime(r.mtime);
+      return { changed: lastLikedMtime !== prevMtime, mtime: lastLikedMtime };
+    } catch (_) {
+      return { changed: false };
+    }
+  }
+  async function ensureLikedMeta() {
+    if (!likedMetaLoaded) await refreshLikedMeta();
+  }
+  function updateLikedBadges() {
+    const box = $("#searchResultList");
+    if (!box || !Array.isArray(searchResults)) return;
+    if (!searchResults.length) return;
+    const show = !(settings && settings.showLikedInSearch === false);
+    const byId = /* @__PURE__ */ new Map();
+    for (const v of searchResults) {
+      if (!v) continue;
+      const id = videoId(v);
+      if (id) byId.set(id, !!v.liked);
+    }
+    const rows = box.querySelectorAll(".result-item[data-vid]");
+    for (const row of rows) {
+      const id = row.getAttribute("data-vid");
+      if (!id) continue;
+      const want = !!(show && byId.get(id));
+      const badge = row.querySelector(".badge.liked[data-liked-badge]");
+      const has = !!badge;
+      if (want && !has) {
+        const nameEl = row.querySelector(".name");
+        if (nameEl) {
+          const span = document.createElement("span");
+          span.className = "badge liked";
+          span.setAttribute("data-liked-badge", "");
+          span.textContent = "❤️ 已赞";
+          nameEl.appendChild(span);
+        }
+      } else if (!want && has) {
+        badge.parentNode && badge.parentNode.removeChild(badge);
+      }
+    }
+  }
+  function bindFollowingCombo() {
+    const input = $("#kwInput");
+    const combo = $("#kwUserCombo");
+    if (!input || !combo) return;
+    function renderCombo(filter) {
+      if (kwType() !== "users") {
+        combo.style.display = "none";
+        return;
+      }
+      const q = String(filter || "").trim().toLowerCase();
+      const matched = q ? followingUsers.filter((u) => (u.name + " " + u.username).toLowerCase().includes(q)) : followingUsers;
+      const shown = matched.slice(0, 20);
+      if (!shown.length) {
+        combo.innerHTML = '<div class="combo-empty">无匹配关注</div>';
+        combo.style.display = "block";
+        return;
+      }
+      combo.innerHTML = shown.map((u) => {
+        const label = u.name && u.username && u.name !== u.username ? u.name + " · " + u.username : u.name || u.username;
+        return `<div class="combo-item" data-v="${esc(u.username || u.id)}">${esc(label)}</div>`;
+      }).join("");
+      combo.style.display = "block";
+    }
+    function pickUser(username) {
+      input.value = username;
+      combo.style.display = "none";
+      if ($("#kwType")) $("#kwType").value = "videos";
+      onKwTypeChange();
+      runUserVideos(username);
+    }
+    input.addEventListener("focus", () => {
+      if (kwType() === "users" && followingUsers.length) renderCombo(input.value);
+    });
+    input.addEventListener("input", () => {
+      if (kwType() === "users") renderCombo(input.value);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (kwType() !== "users") return;
+      if (e.key === "ArrowDown") {
+        const items = document.querySelectorAll("#kwUserCombo .combo-item");
+        if (items.length) {
+          e.preventDefault();
+          const cur = document.querySelector("#kwUserCombo .combo-item.hover") || items[0];
+          cur.classList.remove("hover");
+          (cur.nextElementSibling || items[0]).classList.add("hover");
+        }
+      } else if (e.key === "ArrowUp") {
+        const items = document.querySelectorAll("#kwUserCombo .combo-item");
+        if (items.length) {
+          e.preventDefault();
+          const cur = document.querySelector("#kwUserCombo .combo-item.hover") || items[0];
+          cur.classList.remove("hover");
+          (cur.previousElementSibling || items[items.length - 1]).classList.add("hover");
+        }
+      } else if (e.key === "Enter") {
+        const cur = document.querySelector("#kwUserCombo .combo-item.hover");
+        if (cur) {
+          e.preventDefault();
+          pickUser(cur.dataset.v);
+        }
+      } else if (e.key === "Escape") {
+        combo.style.display = "none";
+      }
+    });
+    document.addEventListener("click", (e) => {
+      const item = e.target.closest && e.target.closest("#kwUserCombo .combo-item");
+      if (item) {
+        pickUser(item.dataset.v);
+        return;
+      }
+      if (!e.target.closest("#kwInput") && !e.target.closest("#kwUserCombo")) combo.style.display = "none";
+    });
+  }
+  async function loadFollowingUsers() {
+    const input = $("#kwInput");
+    if (!input) return;
+    if (kwType() !== "users") return;
+    if (followingLoaded && followingUsers.length) return;
+    try {
+      const r = await api("/api/following?limit=50");
+      if (!r.ok) throw new Error(r.error || "失败");
+      setFollowingUsers(r.following || []);
+      setFollowingLoaded(true);
+      const total = r.count || followingUsers.length;
+      const st = $("#kwStatus");
+      if (st && followingUsers.length) setStatus(st, "已加载关注 " + followingUsers.length + "/" + total + "，输入可过滤", "ok");
+      if (total > followingUsers.length) {
+        api("/api/following?all=1").then((full) => {
+          if (full && full.ok && Array.isArray(full.following)) {
+            setFollowingUsers(full.following);
+            if (st) setStatus(st, "关注列表 " + followingUsers.length + " / " + (full.count || followingUsers.length), "ok");
+          }
+        }).catch(() => {
+        });
+      }
+    } catch (e) {
+      setFollowingLoaded(false);
+    }
+  }
+
   // web/src/utils.ts
   function updateSpeedHud(task) {
     const el = $("#speedHud");
@@ -741,459 +893,6 @@ var IwaraWeb = (() => {
     });
   }
 
-  // web/src/liked.ts
-  async function refreshLikedMeta() {
-    const prevMtime = lastLikedMtime;
-    try {
-      const r = await api("/api/liked-state");
-      if (!r || !r.ok) return { changed: false };
-      setLikedMeta({
-        liked: new Set(Array.isArray(r.liked) ? r.liked : []),
-        followed: new Set((r.followed || []).map((u) => u && u.userId).filter(Boolean))
-      });
-      setLikedMetaLoaded(true);
-      if (typeof r.mtime === "number" && r.mtime > 0) setLastLikedMtime(r.mtime);
-      return { changed: lastLikedMtime !== prevMtime, mtime: lastLikedMtime };
-    } catch (_) {
-      return { changed: false };
-    }
-  }
-  async function ensureLikedMeta() {
-    if (!likedMetaLoaded) await refreshLikedMeta();
-  }
-  function updateLikedBadges() {
-    const box = $("#searchResultList");
-    if (!box || !Array.isArray(searchResults)) return;
-    if (!searchResults.length) return;
-    const show = !(settings && settings.showLikedInSearch === false);
-    const byId = /* @__PURE__ */ new Map();
-    for (const v of searchResults) {
-      if (!v) continue;
-      const id = videoId(v);
-      if (id) byId.set(id, !!v.liked);
-    }
-    const rows = box.querySelectorAll(".result-item[data-vid]");
-    for (const row of rows) {
-      const id = row.getAttribute("data-vid");
-      if (!id) continue;
-      const want = !!(show && byId.get(id));
-      const badge = row.querySelector(".badge.liked[data-liked-badge]");
-      const has = !!badge;
-      if (want && !has) {
-        const nameEl = row.querySelector(".name");
-        if (nameEl) {
-          const span = document.createElement("span");
-          span.className = "badge liked";
-          span.setAttribute("data-liked-badge", "");
-          span.textContent = "❤️ 已赞";
-          nameEl.appendChild(span);
-        }
-      } else if (!want && has) {
-        badge.parentNode && badge.parentNode.removeChild(badge);
-      }
-    }
-  }
-  function bindFollowingCombo() {
-    const input = $("#kwInput");
-    const combo = $("#kwUserCombo");
-    if (!input || !combo) return;
-    function renderCombo(filter) {
-      if (kwType() !== "users") {
-        combo.style.display = "none";
-        return;
-      }
-      const q = String(filter || "").trim().toLowerCase();
-      const matched = q ? followingUsers.filter((u) => (u.name + " " + u.username).toLowerCase().includes(q)) : followingUsers;
-      const shown = matched.slice(0, 20);
-      if (!shown.length) {
-        combo.innerHTML = '<div class="combo-empty">无匹配关注</div>';
-        combo.style.display = "block";
-        return;
-      }
-      combo.innerHTML = shown.map((u) => {
-        const label = u.name && u.username && u.name !== u.username ? u.name + " · " + u.username : u.name || u.username;
-        return `<div class="combo-item" data-v="${esc(u.username || u.id)}">${esc(label)}</div>`;
-      }).join("");
-      combo.style.display = "block";
-    }
-    function pickUser(username) {
-      input.value = username;
-      combo.style.display = "none";
-      if ($("#kwType")) $("#kwType").value = "videos";
-      onKwTypeChange();
-      runUserVideos(username);
-    }
-    input.addEventListener("focus", () => {
-      if (kwType() === "users" && followingUsers.length) renderCombo(input.value);
-    });
-    input.addEventListener("input", () => {
-      if (kwType() === "users") renderCombo(input.value);
-    });
-    input.addEventListener("keydown", (e) => {
-      if (kwType() !== "users") return;
-      if (e.key === "ArrowDown") {
-        const items = document.querySelectorAll("#kwUserCombo .combo-item");
-        if (items.length) {
-          e.preventDefault();
-          const cur = document.querySelector("#kwUserCombo .combo-item.hover") || items[0];
-          cur.classList.remove("hover");
-          (cur.nextElementSibling || items[0]).classList.add("hover");
-        }
-      } else if (e.key === "ArrowUp") {
-        const items = document.querySelectorAll("#kwUserCombo .combo-item");
-        if (items.length) {
-          e.preventDefault();
-          const cur = document.querySelector("#kwUserCombo .combo-item.hover") || items[0];
-          cur.classList.remove("hover");
-          (cur.previousElementSibling || items[items.length - 1]).classList.add("hover");
-        }
-      } else if (e.key === "Enter") {
-        const cur = document.querySelector("#kwUserCombo .combo-item.hover");
-        if (cur) {
-          e.preventDefault();
-          pickUser(cur.dataset.v);
-        }
-      } else if (e.key === "Escape") {
-        combo.style.display = "none";
-      }
-    });
-    document.addEventListener("click", (e) => {
-      const item = e.target.closest && e.target.closest("#kwUserCombo .combo-item");
-      if (item) {
-        pickUser(item.dataset.v);
-        return;
-      }
-      if (!e.target.closest("#kwInput") && !e.target.closest("#kwUserCombo")) combo.style.display = "none";
-    });
-  }
-  async function loadFollowingUsers() {
-    const input = $("#kwInput");
-    if (!input) return;
-    if (kwType() !== "users") return;
-    if (followingLoaded && followingUsers.length) return;
-    try {
-      const r = await api("/api/following?limit=50");
-      if (!r.ok) throw new Error(r.error || "失败");
-      setFollowingUsers(r.following || []);
-      setFollowingLoaded(true);
-      const total = r.count || followingUsers.length;
-      const st = $("#kwStatus");
-      if (st && followingUsers.length) setStatus(st, "已加载关注 " + followingUsers.length + "/" + total + "，输入可过滤", "ok");
-      if (total > followingUsers.length) {
-        api("/api/following?all=1").then((full) => {
-          if (full && full.ok && Array.isArray(full.following)) {
-            setFollowingUsers(full.following);
-            if (st) setStatus(st, "关注列表 " + followingUsers.length + " / " + (full.count || followingUsers.length), "ok");
-          }
-        }).catch(() => {
-        });
-      }
-    } catch (e) {
-      setFollowingLoaded(false);
-    }
-  }
-
-  // web/src/task.ts
-  function bindBatch() {
-    $("#batchBtn").addEventListener("click", async () => {
-      const ids = parseVideoIds($("#batchInput").value);
-      if (!ids.length) {
-        setStatus($("#batchStatus"), "请输入链接或 ID", "err");
-        return;
-      }
-      $("#batchBtn").disabled = true;
-      setStatus($("#batchStatus"), "启动中…");
-      try {
-        const items = ids.map((id) => ({ id }));
-        const r = await api("/api/download", "POST", { items });
-        if (!r.ok) throw new Error(r.error || "启动失败");
-        setStatus($("#batchStatus"), "已启动后台下载（" + ids.length + " 个），进度见「下载进度」", "ok");
-        switchTab("progress");
-      } catch (e) {
-        setStatus($("#batchStatus"), "失败：" + e.message, "err");
-      }
-      $("#batchBtn").disabled = false;
-    });
-    $("#clearBtn").addEventListener("click", () => {
-      $("#batchInput").value = "";
-      setStatus($("#batchStatus"), "");
-    });
-  }
-  async function refreshTask() {
-    try {
-      const t = await api("/api/task");
-      renderTask(t.task);
-    } catch (_) {
-    }
-  }
-  var ROW_ACTIONS = {
-    "mm-retry-btn": { path: "/api/task/retry", ok: "已重试", err: "重试失败", refresh: true },
-    "mm-pause-btn": { path: "/api/task/pause", refresh: true },
-    "mm-resume-btn": { path: "/api/task/resume", refresh: true },
-    "mm-stop-btn": { path: "/api/task/stop", refresh: true },
-    // 2026-09-04：下载完单项从列表拿掉，文案叫「移除」不是「跳过」；接口仍是 remove-item，不删文件
-    "mm-skip-btn": { path: "/api/task/remove-item", ok: "已移除（文件仍在）", err: "移除失败" }
-  };
-  function bindTaskButtons() {
-    const manual = [
-      ["#pauseBtn", "/api/task/pause"],
-      ["#resumeBtn", "/api/task/resume"],
-      ["#stopBtn", "/api/task/stop"]
-    ];
-    for (const [sel, path] of manual) {
-      const el = $(sel);
-      if (!el) continue;
-      el.addEventListener("click", async () => {
-        el.disabled = true;
-        await api(path, "POST", {});
-        await refreshTask();
-      });
-    }
-    const simple = [
-      ["#retryBtn", "/api/task/retry", (r) => "已重试失败项", "重试失败"],
-      ["#clearFailBtn", "/api/task/clear-failed", (r) => "已清除失败 " + (r.removed || 0) + " 项（文件仍在）", "清除失败"],
-      ["#clearDoneBtn", "/api/task/remove-completed", (r) => "已清除完成 " + (r.removed || 0) + " 项（文件仍在）", "清除失败"]
-    ];
-    for (const [sel, path, okMsg, errMsg] of simple) {
-      const el = $(sel);
-      if (!el) continue;
-      el.addEventListener("click", async () => {
-        const r = await api(path, "POST", {});
-        if (r && r.ok) showFeedback(okMsg(r), "ok");
-        else showFeedback(r && r.error || errMsg, "err");
-      });
-    }
-  }
-  function bindRowActions() {
-    const list = $("#taskList");
-    if (!list || list._rmBound) return;
-    list._rmBound = true;
-    list.addEventListener("click", async (ev) => {
-      const target = ev.target;
-      if (!target || !target.closest) return;
-      const hit = Object.keys(ROW_ACTIONS).find((cls) => target.closest("button." + cls));
-      if (!hit) return;
-      const id = target.closest("button." + hit).getAttribute("data-id");
-      if (!id) return;
-      const act = ROW_ACTIONS[hit];
-      const r = await api(act.path, "POST", { id });
-      if (act.ok) showFeedback(r && r.ok ? act.ok : r && r.error || act.err, r && r.ok ? "ok" : "err");
-      if (act.refresh) await refreshTask();
-    });
-  }
-  function bindProgress() {
-    bindTaskButtons();
-    bindRowActions();
-    startTaskPoll();
-  }
-  function startTaskPoll() {
-    if (taskPollTimer) clearInterval(taskPollTimer);
-    let inFlight = false;
-    const tick = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const r = await api("/api/task");
-        renderTask(r.task);
-        if (searchResults.length) {
-          const meta = await refreshLikedMeta();
-          if (meta && meta.changed) updateLikedBadges();
-        }
-      } catch (_) {
-      } finally {
-        inFlight = false;
-      }
-    };
-    tick();
-    setTaskPollTimer(setInterval(tick, 1500));
-  }
-  function rowDisplayName(it) {
-    const id = String(it.id || "");
-    const file = String(it.file || "");
-    const title = String(it.title || "");
-    if (file && id && file.indexOf(id) >= 0 && file !== id + ".mp4") return file;
-    if (title && title !== id) return title;
-    return file || title || id;
-  }
-  function ensureTaskRow(listEl, it) {
-    const row = document.createElement("div");
-    row.className = "item";
-    row.innerHTML = '<div class="row-thumb"></div><span class="icon"></span><span class="item-name"></span><span class="status-text"></span>';
-    return row;
-  }
-  function renderTask(task) {
-    const items = renderTaskHeader(task);
-    if (!items || !items.length) return;
-    const now = Date.now();
-    const listEl = $("#taskList");
-    if (listEl.querySelector(".empty")) listEl.innerHTML = "";
-    const pr = window.partialRefresh;
-    if (pr && typeof pr.patchList === "function") {
-      pr.patchList(listEl, items, {
-        key: "task",
-        createRow: ensureTaskRow,
-        renderRow: function(row, it) {
-          renderTaskRow(row, it, now);
-        },
-        removeStale: true
-      });
-      return;
-    }
-    const seen = /* @__PURE__ */ new Set();
-    for (const it of items) {
-      if (!it.id) continue;
-      seen.add(it.id);
-      let row = listEl.querySelector('[data-task-id="' + CSS.escape(it.id || "") + '"]');
-      if (!row) {
-        row = ensureTaskRow(listEl, it);
-        row.setAttribute("data-task-id", it.id || "");
-        listEl.appendChild(row);
-      }
-      renderTaskRow(row, it, now);
-    }
-    Array.from(listEl.querySelectorAll("[data-task-id]")).forEach((el) => {
-      if (!seen.has(el.getAttribute("data-task-id"))) el.remove();
-    });
-  }
-  function renderTaskHeader(task) {
-    const stateText = { running: "下载中", idle: "空闲", paused: "已暂停" };
-    $("#taskState").textContent = task ? stateText[task.status] || task.status : "无任务";
-    updateSpeedHud(task);
-    if (!task || !(task.items || []).length) {
-      $("#progressFill").style.width = "0%";
-      $("#taskMeta").textContent = "尚未开始下载";
-      $("#taskList").innerHTML = '<div class="empty">暂无任务</div>';
-      $("#pauseBtn").disabled = true;
-      $("#resumeBtn").disabled = true;
-      $("#stopBtn").disabled = true;
-      $("#retryBtn").disabled = true;
-      if ($("#clearFailBtn")) $("#clearFailBtn").disabled = true;
-      if ($("#clearDoneBtn")) $("#clearDoneBtn").disabled = true;
-      return null;
-    }
-    const items = task.items || [];
-    const doneN = items.filter((it) => it.state === "done" || it.state === "skipped" || it.state === "submitted").length;
-    const failN = items.filter((it) => it.state === "failed" || it.state === "error").length;
-    const pct = items.length ? Math.round(doneN / items.length * 100) : 0;
-    $("#progressFill").style.width = pct + "%";
-    $("#taskMeta").textContent = "完成 " + doneN + " / " + items.length + "，失败 " + failN + (task.backend ? " · 后端 " + task.backend : "");
-    $("#pauseBtn").disabled = task.status !== "running";
-    $("#resumeBtn").disabled = task.status !== "paused";
-    $("#stopBtn").disabled = task.status === "idle";
-    $("#retryBtn").disabled = failN === 0;
-    if ($("#clearFailBtn")) $("#clearFailBtn").disabled = failN === 0;
-    if ($("#clearDoneBtn")) $("#clearDoneBtn").disabled = doneN === 0;
-    return items;
-  }
-  function renderTaskRow(row, it, now) {
-    const bytes = it.doneBytes || 0;
-    let speedStr = "";
-    if (it.state === "downloading") {
-      const prev = lastBytes.get(it.id);
-      if (prev && now > prev.t) {
-        const sp = (bytes - prev.bytes) / ((now - prev.t) / 1e3);
-        speedStr = fmtSpeed(sp);
-      }
-      lastBytes.set(it.id, { t: now, bytes });
-    }
-    const icon = it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "✅" : it.state === "failed" || it.state === "error" ? "❌" : it.state === "downloading" ? "⬇" : "•";
-    const cls = it.state === "failed" || it.state === "error" ? "fail" : it.state === "downloading" ? "" : "ok";
-    const barCls = it.state === "failed" || it.state === "error" ? "row-bar-fail" : it.state === "downloading" ? "row-bar-active" : it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "row-bar-ok" : "row-bar-pending";
-    const p = Math.max(0, Math.min(100, it.progress || 0));
-    const displayName = rowDisplayName(it);
-    const meta = [it.author, speedStr, it.error].filter(Boolean).join(" · ");
-    row.className = "item " + cls;
-    const thumbUrl = "/api/thumb?id=" + encodeURIComponent(it.id);
-    refreshRowThumb(row, thumbUrl);
-    const iconEl = row.querySelector(".icon");
-    if (iconEl) iconEl.textContent = icon;
-    updateRowName(row, displayName, p, barCls);
-    const actBtns = rowActionButtons(it);
-    updateRowStatus(row, it, p, speedStr, meta, actBtns);
-  }
-  function refreshRowThumb(row, thumbUrl) {
-    let thumb = row.querySelector(".row-thumb");
-    function bindThumbRetry(img) {
-      img.onerror = function() {
-        var n = Number(this.dataset.try || 0) + 1;
-        this.dataset.try = String(n);
-        var el = this;
-        var wait = n < 8 ? 400 * n : 2e3;
-        setTimeout(function() {
-          el.style.display = "";
-          el.src = thumbUrl + "&r=" + Date.now();
-        }, wait);
-      };
-      img.onload = function() {
-        this.style.display = "";
-        this.dataset.try = "0";
-      };
-    }
-    if (thumb && thumb.tagName !== "IMG") {
-      const img = document.createElement("img");
-      img.className = "row-thumb";
-      img.alt = "";
-      img.loading = "lazy";
-      bindThumbRetry(img);
-      img.src = thumbUrl;
-      row.replaceChild(img, thumb);
-    } else if (thumb && thumb.tagName === "IMG" && thumb.style.display === "none") {
-      bindThumbRetry(thumb);
-      thumb.style.display = "";
-      thumb.src = thumbUrl + "&r=" + Date.now();
-    }
-  }
-  function updateRowName(row, displayName, p, barCls) {
-    let nameEl = row.querySelector(".item-name");
-    if (!nameEl) return;
-    let bar = nameEl.querySelector(".row-bar");
-    if (!bar) {
-      nameEl.textContent = displayName;
-      bar = document.createElement("span");
-      bar.innerHTML = '<span class="row-bar-fill" style="width:0%"></span>';
-      nameEl.appendChild(bar);
-    } else if (nameEl.firstChild && nameEl.firstChild.nodeType === 3) {
-      if (nameEl.firstChild.textContent !== displayName) nameEl.firstChild.textContent = displayName;
-    } else {
-      nameEl.insertBefore(document.createTextNode(displayName), bar);
-    }
-    bar.className = "row-bar " + barCls;
-    const fill = bar.querySelector(".row-bar-fill");
-    if (fill) fill.style.width = p + "%";
-  }
-  function rowActionButtons(it) {
-    let actBtns = "";
-    if (it.id) {
-      actBtns += '<a class="mm-play-btn btn ghost" href="/' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener" title="本地播放">▶ 播放</a>';
-    }
-    if (it.id && it.state === "downloading") {
-      actBtns += '<button type="button" class="mm-pause-btn" data-id="' + esc(it.id) + '" title="暂停这一条">⏸ 暂停</button><button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">⏹ 终止</button>';
-    } else if (it.id && it.state === "paused") {
-      actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="继续这一条">▶ 继续</button><button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">⏹ 终止</button>';
-    } else if (it.id && it.state === "stopped") {
-      actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="重新入队">▶ 继续</button><button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
-    } else if (it.id && (it.state === "failed" || it.state === "error" || it.state === "retry-wait")) {
-      actBtns += '<button type="button" class="mm-retry-btn" data-id="' + esc(it.id) + '" title="重试下载此视频">🔄 重试</button><button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
-    } else if (it.id && (it.state === "done" || it.state === "skipped" || it.state === "submitted")) {
-      actBtns += '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
-    }
-    return actBtns;
-  }
-  function updateRowStatus(row, it, p, speedStr, meta, actBtns) {
-    const statusEl = row.querySelector(".status-text");
-    if (!statusEl) return;
-    const text = (it.state || "") + " " + p + "% " + speedStr + " " + fmtSize(it.doneBytes) + (it.total ? " / " + fmtSize(it.total) : "");
-    if (statusEl.getAttribute("data-act") !== actBtns || statusEl.getAttribute("data-meta") !== meta) {
-      statusEl.setAttribute("data-act", actBtns);
-      statusEl.setAttribute("data-meta", meta);
-      statusEl.innerHTML = esc(text) + actBtns + "<br>" + esc(meta);
-    } else {
-      const first = statusEl.childNodes[0];
-      if (first && first.nodeType === 3) first.textContent = text + " ";
-      else statusEl.innerHTML = esc(text) + actBtns + "<br>" + esc(meta);
-    }
-  }
-
   // web/src/iwara-login.ts
   function formatIwaraRemain(r) {
     if (!r || r.remainingDays == null) return "";
@@ -1345,14 +1044,14 @@ var IwaraWeb = (() => {
     }
     el.textContent = r.path;
     $("#browseSelect").dataset.path = r.path;
-    let html = "";
-    if (r.parent) html += `<div class="browse-item" data-path="${esc(r.parent)}">⬆ 上级目录</div>`;
-    if (!r.dirs || !r.dirs.length) html += '<div class="hint">（无子目录）</div>';
+    let html13 = "";
+    if (r.parent) html13 += `<div class="browse-item" data-path="${esc(r.parent)}">⬆ 上级目录</div>`;
+    if (!r.dirs || !r.dirs.length) html13 += '<div class="hint">（无子目录）</div>';
     (r.dirs || []).forEach((d) => {
       const full = r.path === "/" ? "/" + d : r.path + "/" + d;
-      html += `<div class="browse-item" data-path="${esc(full)}">📁 ${esc(d)}</div>`;
+      html13 += `<div class="browse-item" data-path="${esc(full)}">📁 ${esc(d)}</div>`;
     });
-    $("#browseList").innerHTML = html;
+    $("#browseList").innerHTML = html13;
     $("#browseList").querySelectorAll(".browse-item").forEach((el2) => {
       el2.addEventListener("click", () => loadBrowse(el2.dataset.path));
     });
@@ -1694,38 +1393,622 @@ var IwaraWeb = (() => {
     if (!dateEl && el) el.textContent = date + " " + time;
   }
 
+  // web/src/task.ts
+  function bindBatch() {
+    $("#batchBtn").addEventListener("click", async () => {
+      const ids = parseVideoIds($("#batchInput").value);
+      if (!ids.length) {
+        setStatus($("#batchStatus"), "请输入链接或 ID", "err");
+        return;
+      }
+      $("#batchBtn").disabled = true;
+      setStatus($("#batchStatus"), "启动中…");
+      try {
+        const items = ids.map((id) => ({ id }));
+        const r = await api("/api/download", "POST", { items });
+        if (!r.ok) throw new Error(r.error || "启动失败");
+        setStatus($("#batchStatus"), "已启动后台下载（" + ids.length + " 个），进度见「下载进度」", "ok");
+        switchTab("progress");
+      } catch (e) {
+        setStatus($("#batchStatus"), "失败：" + e.message, "err");
+      }
+      $("#batchBtn").disabled = false;
+    });
+    $("#clearBtn").addEventListener("click", () => {
+      $("#batchInput").value = "";
+      setStatus($("#batchStatus"), "");
+    });
+  }
+  async function refreshTask() {
+    try {
+      const t = await api("/api/task");
+      renderTask(t.task);
+    } catch (_) {
+    }
+  }
+  var ROW_ACTIONS = {
+    "mm-retry-btn": { path: "/api/task/retry", ok: "已重试", err: "重试失败", refresh: true },
+    "mm-pause-btn": { path: "/api/task/pause", refresh: true },
+    "mm-resume-btn": { path: "/api/task/resume", refresh: true },
+    "mm-stop-btn": { path: "/api/task/stop", refresh: true },
+    // 2026-09-04：下载完单项从列表拿掉，文案叫「移除」不是「跳过」；接口仍是 remove-item，不删文件
+    "mm-skip-btn": { path: "/api/task/remove-item", ok: "已移除（文件仍在）", err: "移除失败" }
+  };
+  function bindTaskButtons() {
+    const manual = [
+      ["#pauseBtn", "/api/task/pause"],
+      ["#resumeBtn", "/api/task/resume"],
+      ["#stopBtn", "/api/task/stop"]
+    ];
+    for (const [sel, path] of manual) {
+      const el = $(sel);
+      if (!el) continue;
+      el.addEventListener("click", async () => {
+        el.disabled = true;
+        await api(path, "POST", {});
+        await refreshTask();
+      });
+    }
+    const simple = [
+      ["#retryBtn", "/api/task/retry", (r) => "已重试失败项", "重试失败"],
+      ["#clearFailBtn", "/api/task/clear-failed", (r) => "已清除失败 " + (r.removed || 0) + " 项（文件仍在）", "清除失败"],
+      ["#clearDoneBtn", "/api/task/remove-completed", (r) => "已清除完成 " + (r.removed || 0) + " 项（文件仍在）", "清除失败"]
+    ];
+    for (const [sel, path, okMsg, errMsg] of simple) {
+      const el = $(sel);
+      if (!el) continue;
+      el.addEventListener("click", async () => {
+        const r = await api(path, "POST", {});
+        if (r && r.ok) showFeedback(okMsg(r), "ok");
+        else showFeedback(r && r.error || errMsg, "err");
+      });
+    }
+  }
+  function bindRowActions() {
+    const list = $("#taskList");
+    if (!list || list._rmBound) return;
+    list._rmBound = true;
+    list.addEventListener("click", async (ev) => {
+      const target = ev.target;
+      if (!target || !target.closest) return;
+      const hit = Object.keys(ROW_ACTIONS).find((cls) => target.closest("button." + cls));
+      if (!hit) return;
+      const id = target.closest("button." + hit).getAttribute("data-id");
+      if (!id) return;
+      const act = ROW_ACTIONS[hit];
+      const r = await api(act.path, "POST", { id });
+      if (act.ok) showFeedback(r && r.ok ? act.ok : r && r.error || act.err, r && r.ok ? "ok" : "err");
+      if (act.refresh) await refreshTask();
+    });
+  }
+  function bindProgress() {
+    bindTaskButtons();
+    bindRowActions();
+    startTaskPoll();
+  }
+  function startTaskPoll() {
+    if (taskPollTimer) clearInterval(taskPollTimer);
+    let inFlight = false;
+    const tick = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const r = await api("/api/task");
+        renderTask(r.task);
+        if (searchResults.length) {
+          const meta = await refreshLikedMeta();
+          if (meta && meta.changed) updateLikedBadges();
+        }
+      } catch (_) {
+      } finally {
+        inFlight = false;
+      }
+    };
+    tick();
+    setTaskPollTimer(setInterval(tick, 1500));
+  }
+  function rowDisplayName(it) {
+    const id = String(it.id || "");
+    const file = String(it.file || "");
+    const title = String(it.title || "");
+    if (file && id && file.indexOf(id) >= 0 && file !== id + ".mp4") return file;
+    if (title && title !== id) return title;
+    return file || title || id;
+  }
+  function ensureTaskRow(listEl, it) {
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML = '<div class="row-thumb"></div><span class="icon"></span><span class="item-name"></span><span class="status-text"></span>';
+    return row;
+  }
+  function renderTask(task) {
+    const items = renderTaskHeader(task);
+    if (!items || !items.length) return;
+    const now = Date.now();
+    const listEl = $("#taskList");
+    if (listEl.querySelector(".empty")) listEl.innerHTML = "";
+    const pr = window.partialRefresh;
+    if (pr && typeof pr.patchList === "function") {
+      pr.patchList(listEl, items, {
+        key: "task",
+        createRow: ensureTaskRow,
+        renderRow: function(row, it) {
+          renderTaskRow(row, it, now);
+        },
+        removeStale: true
+      });
+      return;
+    }
+    const seen = /* @__PURE__ */ new Set();
+    for (const it of items) {
+      if (!it.id) continue;
+      seen.add(it.id);
+      let row = listEl.querySelector('[data-task-id="' + CSS.escape(it.id || "") + '"]');
+      if (!row) {
+        row = ensureTaskRow(listEl, it);
+        row.setAttribute("data-task-id", it.id || "");
+        listEl.appendChild(row);
+      }
+      renderTaskRow(row, it, now);
+    }
+    Array.from(listEl.querySelectorAll("[data-task-id]")).forEach((el) => {
+      if (!seen.has(el.getAttribute("data-task-id"))) el.remove();
+    });
+  }
+  function renderTaskHeader(task) {
+    const stateText = { running: "下载中", idle: "空闲", paused: "已暂停" };
+    $("#taskState").textContent = task ? stateText[task.status] || task.status : "无任务";
+    updateSpeedHud(task);
+    if (!task || !(task.items || []).length) {
+      $("#progressFill").style.width = "0%";
+      $("#taskMeta").textContent = "尚未开始下载";
+      $("#taskList").innerHTML = '<div class="empty">暂无任务</div>';
+      $("#pauseBtn").disabled = true;
+      $("#resumeBtn").disabled = true;
+      $("#stopBtn").disabled = true;
+      $("#retryBtn").disabled = true;
+      if ($("#clearFailBtn")) $("#clearFailBtn").disabled = true;
+      if ($("#clearDoneBtn")) $("#clearDoneBtn").disabled = true;
+      return null;
+    }
+    const items = task.items || [];
+    const doneN = items.filter((it) => it.state === "done" || it.state === "skipped" || it.state === "submitted").length;
+    const failN = items.filter((it) => it.state === "failed" || it.state === "error").length;
+    const pct = items.length ? Math.round(doneN / items.length * 100) : 0;
+    $("#progressFill").style.width = pct + "%";
+    $("#taskMeta").textContent = "完成 " + doneN + " / " + items.length + "，失败 " + failN + (task.backend ? " · 后端 " + task.backend : "");
+    $("#pauseBtn").disabled = task.status !== "running";
+    $("#resumeBtn").disabled = task.status !== "paused";
+    $("#stopBtn").disabled = task.status === "idle";
+    $("#retryBtn").disabled = failN === 0;
+    if ($("#clearFailBtn")) $("#clearFailBtn").disabled = failN === 0;
+    if ($("#clearDoneBtn")) $("#clearDoneBtn").disabled = doneN === 0;
+    return items;
+  }
+  function renderTaskRow(row, it, now) {
+    const bytes = it.doneBytes || 0;
+    let speedStr = "";
+    if (it.state === "downloading") {
+      const prev = lastBytes.get(it.id);
+      if (prev && now > prev.t) {
+        const sp = (bytes - prev.bytes) / ((now - prev.t) / 1e3);
+        speedStr = fmtSpeed(sp);
+      }
+      lastBytes.set(it.id, { t: now, bytes });
+    }
+    const icon = it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "✅" : it.state === "failed" || it.state === "error" ? "❌" : it.state === "downloading" ? "⬇" : "•";
+    const cls = it.state === "failed" || it.state === "error" ? "fail" : it.state === "downloading" ? "" : "ok";
+    const barCls = it.state === "failed" || it.state === "error" ? "row-bar-fail" : it.state === "downloading" ? "row-bar-active" : it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "row-bar-ok" : "row-bar-pending";
+    const p = Math.max(0, Math.min(100, it.progress || 0));
+    const displayName = rowDisplayName(it);
+    const meta = [it.author, speedStr, it.error].filter(Boolean).join(" · ");
+    row.className = "item " + cls;
+    const thumbUrl = "/api/thumb?id=" + encodeURIComponent(it.id);
+    refreshRowThumb(row, thumbUrl);
+    const iconEl = row.querySelector(".icon");
+    if (iconEl) iconEl.textContent = icon;
+    updateRowName(row, displayName, p, barCls);
+    const actBtns = rowActionButtons(it);
+    updateRowStatus(row, it, p, speedStr, meta, actBtns);
+  }
+  function refreshRowThumb(row, thumbUrl) {
+    let thumb = row.querySelector(".row-thumb");
+    function bindThumbRetry(img) {
+      img.onerror = function() {
+        var n = Number(this.dataset.try || 0) + 1;
+        this.dataset.try = String(n);
+        var el = this;
+        var wait = n < 8 ? 400 * n : 2e3;
+        setTimeout(function() {
+          el.style.display = "";
+          el.src = thumbUrl + "&r=" + Date.now();
+        }, wait);
+      };
+      img.onload = function() {
+        this.style.display = "";
+        this.dataset.try = "0";
+      };
+    }
+    if (thumb && thumb.tagName !== "IMG") {
+      const img = document.createElement("img");
+      img.className = "row-thumb";
+      img.alt = "";
+      img.loading = "lazy";
+      bindThumbRetry(img);
+      img.src = thumbUrl;
+      row.replaceChild(img, thumb);
+    } else if (thumb && thumb.tagName === "IMG" && thumb.style.display === "none") {
+      bindThumbRetry(thumb);
+      thumb.style.display = "";
+      thumb.src = thumbUrl + "&r=" + Date.now();
+    }
+  }
+  function updateRowName(row, displayName, p, barCls) {
+    let nameEl = row.querySelector(".item-name");
+    if (!nameEl) return;
+    let bar = nameEl.querySelector(".row-bar");
+    if (!bar) {
+      nameEl.textContent = displayName;
+      bar = document.createElement("span");
+      bar.innerHTML = '<span class="row-bar-fill" style="width:0%"></span>';
+      nameEl.appendChild(bar);
+    } else if (nameEl.firstChild && nameEl.firstChild.nodeType === 3) {
+      if (nameEl.firstChild.textContent !== displayName) nameEl.firstChild.textContent = displayName;
+    } else {
+      nameEl.insertBefore(document.createTextNode(displayName), bar);
+    }
+    bar.className = "row-bar " + barCls;
+    const fill = bar.querySelector(".row-bar-fill");
+    if (fill) fill.style.width = p + "%";
+  }
+  function rowActionButtons(it) {
+    let actBtns = "";
+    if (it.id) {
+      actBtns += '<a class="mm-play-btn btn ghost" href="/' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener" title="本地播放">▶ 播放</a>';
+    }
+    if (it.id && it.state === "downloading") {
+      actBtns += '<button type="button" class="mm-pause-btn" data-id="' + esc(it.id) + '" title="暂停这一条">⏸ 暂停</button><button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">⏹ 终止</button>';
+    } else if (it.id && it.state === "paused") {
+      actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="继续这一条">▶ 继续</button><button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">⏹ 终止</button>';
+    } else if (it.id && it.state === "stopped") {
+      actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="重新入队">▶ 继续</button><button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+    } else if (it.id && (it.state === "failed" || it.state === "error" || it.state === "retry-wait")) {
+      actBtns += '<button type="button" class="mm-retry-btn" data-id="' + esc(it.id) + '" title="重试下载此视频">🔄 重试</button><button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+    } else if (it.id && (it.state === "done" || it.state === "skipped" || it.state === "submitted")) {
+      actBtns += '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+    }
+    return actBtns;
+  }
+  function updateRowStatus(row, it, p, speedStr, meta, actBtns) {
+    const statusEl = row.querySelector(".status-text");
+    if (!statusEl) return;
+    const text = (it.state || "") + " " + p + "% " + speedStr + " " + fmtSize(it.doneBytes) + (it.total ? " / " + fmtSize(it.total) : "");
+    if (statusEl.getAttribute("data-act") !== actBtns || statusEl.getAttribute("data-meta") !== meta) {
+      statusEl.setAttribute("data-act", actBtns);
+      statusEl.setAttribute("data-meta", meta);
+      statusEl.innerHTML = esc(text) + actBtns + "<br>" + esc(meta);
+    } else {
+      const first = statusEl.childNodes[0];
+      if (first && first.nodeType === 3) first.textContent = text + " ";
+      else statusEl.innerHTML = esc(text) + actBtns + "<br>" + esc(meta);
+    }
+  }
+
+  // web/product/panels/download.ts
+  var html = `
+<div class="card">
+  <h2>下载视频</h2>
+  <p class="hint">每行一个视频链接或视频 ID</p>
+  <textarea id="batchInput" rows="8" placeholder="每行一个视频链接或视频 ID" style="width:100%"></textarea>
+  <div class="row mt">
+    <button class="primary" id="batchBtn" type="button">开始下载</button>
+    <button class="ghost" id="clearBtn" type="button">清空</button>
+  </div>
+  <div class="status" id="batchStatus"></div>
+</div>
+<div class="card">
+  <h2>下载流程说明</h2>
+  <p class="hint">① 解析视频 ID，每次重新向 Iwara 拉取 fresh 直链（直链会过期，不可复用）<br>
+  ② 按文件名模板生成保存名（默认 Iwara_-_{TITLE}_[{ID}]_[{QUALITY}].mp4）<br>
+  ③ 直连后端：IP 直连 Cloudflare 边缘，失败自动换 CDN 子域并断点续传<br>
+  ④ Aria2 后端：把直链推到 RPC，进度请到 Aria2 WebUI 查看</p>
+</div>
+  
+`;
+  function mount() {
+    bindBatch();
+  }
+
+  // web/product/panels/progress.ts
+  var html2 = `
+<div class="card">
+  <h2>下载进度</h2>
+  <div class="row">
+    <span id="taskState" style="font-weight:600">无任务</span>
+    <button id="pauseBtn" type="button" disabled>暂停</button>
+    <button id="resumeBtn" type="button" disabled>继续</button>
+    <button id="stopBtn" type="button" disabled class="danger">终止</button>
+    <button id="retryBtn" type="button" disabled class="ghost">重试失败</button>
+    <button id="clearFailBtn" type="button" class="ghost" title="从列表拿掉当前失败项（不删文件）">清除失败</button>
+    <button id="clearDoneBtn" type="button" class="ghost" title="从列表拿掉已完成项（不删文件）">清除完成</button>
+  </div>
+  <div class="progress-wrap mt">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+  <div id="taskMeta"></div>
+  <div id="taskList" class="mt"></div>
+</div>
+  
+`;
+  function mount2() {
+    bindProgress();
+  }
+
+  // web/product/panels/search.ts
+  var html3 = `
+<div class="card">
+  <h2>搜索视频</h2>
+  <p class="hint">关键词搜索对齐官网。默认视频：<code>/search?type=videos&amp;query=&amp;sort=date</code>。选作者：<code>/search?type=users&amp;query=&amp;sort=relevance</code>，此时才加载关注列表，并复用同一个关键词框。关键词与按时间搜索的结果都显示在下方「搜索结果」里。</p>
+  <div class="row">
+    <label><input type="checkbox" id="filterNormal" checked> 普通</label>
+    <label><input type="checkbox" id="filterNsfw" checked> R18</label>
+  </div>
+  <div class="row mt">
+    <label>类型
+      <select id="kwType">
+        <option value="videos" selected>视频</option>
+        <option value="users">作者</option>
+      </select>
+    </label>
+    <div style="position:relative;flex:1;min-width:220px">
+      <label>关键词
+        <input type="text" id="kwInput" placeholder="输入关键词" style="width:100%;min-width:220px" autocomplete="off">
+      </label>
+      <div class="combo-list" id="kwUserCombo" style="display:none"></div>
+    </div>
+    <button class="primary" id="kwSearchBtn" type="button">关键词搜索</button>
+  </div>
+  <div class="status" id="kwStatus"></div>
+  <div class="row mt">
+    <label>开始日期 <input type="date" id="searchStart"></label>
+    <button class="ghost" id="earliestBtn" type="button" title="设为最早（2000-01-01）">最早</button>
+    <label>结束日期 <input type="date" id="searchEnd"></label>
+    <button class="primary" id="searchBtn" type="button">按时间搜索</button>
+    <button class="ghost" id="stopSearchBtn" type="button" style="display:none">停止搜索</button>
+  </div>
+  <div class="status" id="searchStatus"></div>
+</div>
+<div class="card">
+  <h2>搜索结果 <span id="resultCount" class="sub"></span></h2>
+  <div class="row" style="margin-bottom:8px">
+    <button class="primary" id="selectAllBtn" type="button" title="只勾选符合上方「普通/R18 筛选」的结果">全选</button>
+    <button class="ghost" id="selectNoneBtn" type="button">全不选</button>
+    <button class="success" id="downloadSelectedBtn" type="button">下载勾选项</button>
+    <button class="ghost" id="saveSearchBtn" type="button" title="把当前搜索结果覆盖写入 search_cache.json">保存</button>
+    <button class="ghost" id="clearSearchBtn" type="button">清空列表</button>
+    <button class="ghost" id="exportSearchBtn" type="button" title="导出当前搜索结果记录为 JSON 文件">导出记录</button>
+    <button class="ghost" id="importSearchBtn" type="button" title="上传 JSON 文件导入搜索记录（按 id 合并）">导入记录</button>
+    <input type="file" id="importSearchFile" accept=".json,application/json" style="display:none">
+  </div>
+  <div class="result-list" id="searchResultList"><div class="empty">尚未搜索</div></div>
+</div>
+  
+`;
+  function mount3() {
+    bindSearch();
+  }
+
+  // web/product/sections/paths.ts
+  var html4 = `
+<div class="card">
+      <h2>下载路径与命名</h2>
+      <p class="hint">直连后端填本机路径；Aria2 后端填 Aria2 所在机器上的路径。模板不要写 <code>.mp4</code>，保存时自动补扩展名。</p>
+      <div class="row" style="align-items:flex-end">
+        <label style="flex:1">下载根目录
+          <input type="text" id="set-downloadPath" placeholder="下载路径根目录" style="width:100%">
+        </label>
+        <button class="ghost" id="browsePathBtn" type="button" title="读取本地选择目录">📂</button>
+      </div>
+      <div class="row mt">
+        <label style="flex:1">文件名模板
+          <input type="text" id="set-fileNameTemplate" placeholder="Iwara_-_{TITLE}_[{ID}]_[{QUALITY}]" style="width:100%">
+        </label>
+      </div>
+      <p class="hint" style="margin-top:8px">必须含 <code>{ID}</code>：封面 <code>&lt;id&gt;.jpg</code>、json、视频文件都靠这个 id 对上。其它变量：<code>{TITLE}</code> 标题　<code>{ALIAS}</code> 作者显示名　<code>{AUTHOR}</code> 作者用户名　<code>{QUALITY}</code> 清晰度　<code>{UPLOADTIME}</code> 上传时间　<code>{NOWTIME}</code> 下载时间</p>
+        <p class="hint">模板里的 <code>/</code> 是目录分隔：写 <code>{AUTHOR}/Iwara_-_{TITLE}_[{ID}]</code> 即按作者分目录；不写 <code>/</code> 则直接存下载根目录。</p>
+      <div class="row mt">
+        <button class="primary" id="savePathBtn" type="button">💾 保存路径与命名</button>
+        <span class="status" id="pathStatus"></span>
+      </div>
+      <h3 style="margin:14px 0 8px;font-size:14px;color:var(--primary)">✏️ 按模板重命名文件</h3>
+      <p class="hint" style="margin:4px 0 8px">只认 json/index 里的 id。预览后点确认执行（无弹窗）。目标已存在会失败，可对那一条点「强制执行」覆盖重复。</p>
+      <div class="row">
+        <button id="renamePreviewBtn" type="button">预览重命名计划</button>
+        <button id="renameGoBtn" type="button">确认执行</button>
+        <span class="status" id="renameStatus"></span>
+      </div>
+      <div id="renamePlan"></div>
+    </div>
+`;
+
+  // web/product/sections/liked.ts
+  var html5 = `
+<div class="card">
+      <h2>点赞 / 关注</h2>
+      <p class="hint">需已登录 Iwara。下载时自动点赞/关注失败不会中断下载。搜索标注依赖接口返回的 liked 字段。</p>
+      <div class="row">
+        <label><input type="checkbox" id="set-showLikedInSearch"> 搜索列表标注已点赞</label>
+      </div>
+      <div class="row mt">
+        <label><input type="checkbox" id="set-autoLike"> 下载视频时自动点赞</label>
+      </div>
+      <div class="row mt">
+        <label><input type="checkbox" id="set-autoFollow"> 下载视频时自动关注作者</label>
+      </div>
+      <div class="row mt">
+        <button class="primary" id="saveLikedBtn" type="button">💾 保存点赞/关注设置</button>
+        <span class="status" id="likedStatus"></span>
+      </div>
+    </div>
+`;
+
+  // web/product/sections/play.ts
+  var html6 = `
+<div class="card">
+      <h2>播放</h2>
+      <div class="row">
+        <label><input type="checkbox" id="set-playPublic" checked> 视频播放公开（选中 = 免登录播放，不选 = 需服务端登录）</label>
+      </div>
+      <div class="row mt">
+        <button class="primary" id="savePlayBtn" type="button">💾 保存播放设置</button>
+        <span class="status" id="playStatus"></span>
+      </div>
+    </div>
+`;
+
+  // web/product/sections/backend.ts
+  var html7 = `
+<div class="card">
+      <h2>下载后端</h2>
+      <div class="row">
+        <label>后端
+          <select id="set-downloadBackend">
+            <option value="direct">直连（Node 下载，断点续传）</option>
+            <option value="aria2">Aria2（JSON-RPC 推送）</option>
+          </select>
+        </label>
+        <label>并发数 <input type="number" id="set-concurrency" min="1" max="32" style="width:70px"></label>
+      </div>
+      <div class="row mt">
+        <label><input type="checkbox" id="set-dlVideo" checked> 视频</label>
+        <label><input type="checkbox" id="set-dlJson" checked> json（自己生成的索引）</label>
+      </div>
+      <p class="hint">下载内容只在设置里改；进度页不再改并发。</p>
+      <div class="row mt">
+        <label style="flex:1">Aria2 RPC <span class="badge" id="aria2SameBadge" style="display:none"></span>
+          <input type="text" id="set-aria2Path" placeholder="RPC 地址" style="width:100%">
+        </label>
+      </div>
+      <div class="row mt">
+        <label style="flex:1">Aria2 Token
+          <input type="password" id="set-aria2Token" placeholder="已保存则留空不改" style="width:100%">
+        </label>
+      </div>
+      <div class="row mt">
+        <label style="flex:1">Cloudflare 边缘 IP（直连 api.iwara.tv 目标）
+          <input type="text" id="set-iwaraCfgIp" placeholder="104.26.12.12" style="width:100%">
+        </label>
+      </div>
+      <div class="row mt">
+        <label style="flex:1">Aria2 DNS（解析 *.iwara.tv；留空 = 不传）
+          <input type="text" id="set-aria2Dns" placeholder="192.168.1.1" style="width:100%">
+        </label>
+      </div>
+      <div class="row mt">
+        <button class="primary" id="saveBackendBtn" type="button">💾 保存下载后端</button>
+        <span class="status" id="backendStatus"></span>
+      </div>
+    </div>
+`;
+
+  // web/product/sections/cred.ts
+  var html8 = `
+<div class="card">
+      <h2>登录凭证</h2>
+      <p class="hint">粘贴油猴脚本复制的组合文本（<code>Cookie=</code> / <code>Token=</code> / <code>AccessToken=</code>），或只填 Cookie。留空保存 = 不改已存凭证。</p>
+      <div class="row">
+        <label style="flex:1">Cookie / 凭证文本
+          <textarea id="cookieInput" rows="4" placeholder="粘贴新凭证后点保存；留空表示不改已保存的值" style="width:100%"></textarea>
+        </label>
+      </div>
+      <div class="row mt">
+        <button class="primary" id="saveCookieBtn" type="button">💾 保存凭证</button>
+        <span class="status" id="cookieStatus"></span>
+      </div>
+      <div class="row mt">
+        <button id="loginCheckBtn" type="button">检测登录状态</button>
+      </div>
+      <pre id="loginStatus" class="login-detect"></pre>
+    </div>
+`;
+
+  // web/product/sections/password.ts
+  var html9 = `
+<div class="card">
+      <h2>修改密码</h2>
+      <p class="hint">已设过密码时需先填旧密码；首次设置可留空。</p>
+      <div class="row">
+        <input type="password" id="oldPwd" placeholder="旧密码（已设密码时必填）" style="flex:1">
+      </div>
+      <div class="row mt">
+        <input type="password" id="newPwd" placeholder="新密码（至少 4 位）" style="flex:1">
+        <button class="primary" id="changePwdBtn" type="button">修改</button>
+      </div>
+      <div class="status" id="pwdStatus"></div>
+    </div>
+`;
+
+  // web/product/sections/index.ts
+  var html10 = `
+<div class="card">
+      <h2>视频索引</h2>
+      <p class="hint">总表 <code>iwara-index.json</code>：以视频 id 为键，只存作者名/用户名、标题、fileId、时长、tags、上传日。不算 hash。下载目录本机可写则写到那里；Aria2 远程路径写不了时写到服务数据目录。可导入别人 dump，或扫描下载目录 json。</p>
+      <div class="row">
+        <button class="primary" id="exportIndexBtn" type="button">⬇ 导出索引</button>
+        <button class="ghost" id="importIndexBtn" type="button">⬆ 导入索引</button>
+        <button class="ghost" id="scanIndexBtn" type="button">扫描下载目录</button>
+        <input type="file" id="importIndexFile" accept=".json,application/json" style="display:none">
+      </div>
+      <div class="status" id="indexStatus"></div>
+    </div>
+`;
+
+  // web/product/sections/data.ts
+  var html11 = `
+<div class="card">
+      <h2>📦 数据备份 / 恢复</h2>
+      <p class="hint">导出为 zip：包含全部用户数据（配置、搜索记录、下载任务、索引/映射等，按 <code>userdata-manifest.json</code> 清单）。换机/重装后导入即可恢复。</p>
+      <div class="row">
+        <button class="primary" id="exportDataBtn" type="button">⬇ 导出用户数据</button>
+        <button class="ghost" id="importDataBtn" type="button">⬆ 导入用户数据</button>
+        <input type="file" id="importDataFile" accept=".zip" style="display:none">
+      </div>
+      <div class="status" id="dataStatus"></div>
+    </div>
+`;
+
+  // web/product/sections/update.ts
+  var html12 = `
+<auto-update-settings base-path="/api/auto-update"></auto-update-settings>
+`;
+
   // web/product/manifest.ts
   var manifest = {
     id: "iwara",
     brand: { prefix: "iwara", title: "iwara 下载器", themeKey: "iwara-theme" },
     tabs: [
-      { id: "download", label: "⬇ 下载", mount: () => {
-        bindBatch();
-      } },
-      { id: "progress", label: "📊 下载进度", mount: () => {
-        bindProgress();
-      } },
-      { id: "search", label: "🔍 搜索", mount: () => {
-        bindSearch();
-      } },
-      { id: "settings", label: "⚙ 设置", mount: () => {
-        bindSettings();
-        bindBrowse();
-      } }
+      { id: "download", label: "⬇ 下载", html, mount },
+      { id: "progress", label: "📊 下载进度", html: html2, mount: mount2 },
+      { id: "search", label: "🔍 搜索", html: html3, mount: mount3 },
+      { id: "settings", label: "⚙ 设置" }
+      // 设置区绑定在 afterInit（等分区 HTML 注入后再 bindSettings）
     ],
     settings: {
       sections: [
-        { id: "paths", title: "下载路径与命名" },
-        { id: "liked", title: "点赞 / 关注" },
-        { id: "play", title: "播放" },
-        { id: "backend", title: "下载后端" },
-        { id: "cred", title: "登录凭证" },
-        { id: "password", title: "修改密码" },
-        { id: "index", title: "视频索引" },
-        { id: "data", title: "📦 数据备份 / 恢复" }
+        { id: "paths", title: "下载路径与命名", html: html4 },
+        { id: "liked", title: "点赞 / 关注", html: html5 },
+        { id: "play", title: "播放", html: html6 },
+        { id: "backend", title: "下载后端", html: html7 },
+        { id: "cred", title: "登录凭证", html: html8 },
+        { id: "password", title: "修改密码", html: html9 },
+        { id: "index", title: "视频索引", html: html10 },
+        { id: "data", title: "📦 数据备份 / 恢复", html: html11 },
+        { id: "update", title: "自动更新", html: html12 }
       ]
     },
     afterInit: async () => {
+      bindSettings();
+      bindBrowse();
       tickClock();
       setInterval(tickClock, 1e3);
       try {

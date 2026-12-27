@@ -1,37 +1,53 @@
 // iwara 的 composition root：声明本产品的 tab / 设置分区 / 品牌 —— 内核 boot(manifest) 按此挂载。
+// 面板与设置分区的 HTML 模板在 ./panels/*、./sections/*（从 index.html 迁出）。
 import type { ProductManifest } from "../shared/src/types.ts";
 import { api } from "../shared/src/api.ts";
 import { $ } from "../shared/src/utils.ts";
 import { searchResults, setSearchResults } from "../shared/src/state.ts";
-import { bindBatch, bindProgress } from "../src/task.ts";
-import { bindSearch, kwType, renderSearchResults, startSearchPoll } from "../src/search.ts";
+import { kwType, renderSearchResults, startSearchPoll } from "../src/search.ts";
 import { bindBrowse, bindSettings, fillSettings } from "../src/settings.ts";
 import { tickClock } from "../src/clock.ts";
 import { refreshIwaraBadge } from "../src/iwara-login.ts";
 import { ensureLikedMeta, loadFollowingUsers } from "../src/liked.ts";
+import * as downloadPanel from "./panels/download.ts";
+import * as progressPanel from "./panels/progress.ts";
+import * as searchPanel from "./panels/search.ts";
+import * as pathsSection from "./sections/paths.ts";
+import * as likedSection from "./sections/liked.ts";
+import * as playSection from "./sections/play.ts";
+import * as backendSection from "./sections/backend.ts";
+import * as credSection from "./sections/cred.ts";
+import * as passwordSection from "./sections/password.ts";
+import * as indexSection from "./sections/index.ts";
+import * as dataSection from "./sections/data.ts";
+import * as updateSection from "./sections/update.ts";
 
 export const manifest: ProductManifest = {
   id: "iwara",
   brand: { prefix: "iwara", title: "iwara 下载器", themeKey: "iwara-theme" },
   tabs: [
-    { id: "download", label: "⬇ 下载", mount: () => { bindBatch(); } },
-    { id: "progress", label: "📊 下载进度", mount: () => { bindProgress(); } },
-    { id: "search", label: "🔍 搜索", mount: () => { bindSearch(); } },
-    { id: "settings", label: "⚙ 设置", mount: () => { bindSettings(); bindBrowse(); } },
+    { id: "download", label: "⬇ 下载", html: downloadPanel.html, mount: downloadPanel.mount },
+    { id: "progress", label: "📊 下载进度", html: progressPanel.html, mount: progressPanel.mount },
+    { id: "search", label: "🔍 搜索", html: searchPanel.html, mount: searchPanel.mount },
+    { id: "settings", label: "⚙ 设置" },   // 设置区绑定在 afterInit（等分区 HTML 注入后再 bindSettings）
   ],
   settings: {
     sections: [
-      { id: "paths", title: "下载路径与命名" },
-      { id: "liked", title: "点赞 / 关注" },
-      { id: "play", title: "播放" },
-      { id: "backend", title: "下载后端" },
-      { id: "cred", title: "登录凭证" },
-      { id: "password", title: "修改密码" },
-      { id: "index", title: "视频索引" },
-      { id: "data", title: "📦 数据备份 / 恢复" },
+      { id: "paths", title: "下载路径与命名", html: pathsSection.html },
+      { id: "liked", title: "点赞 / 关注", html: likedSection.html },
+      { id: "play", title: "播放", html: playSection.html },
+      { id: "backend", title: "下载后端", html: backendSection.html },
+      { id: "cred", title: "登录凭证", html: credSection.html },
+      { id: "password", title: "修改密码", html: passwordSection.html },
+      { id: "index", title: "视频索引", html: indexSection.html },
+      { id: "data", title: "📦 数据备份 / 恢复", html: dataSection.html },
+      { id: "update", title: "自动更新", html: updateSection.html },
     ],
   },
   afterInit: async () => {
+    // 设置区绑定放在这里：内核先注入 settings.sections 的 HTML（mountSettingsSections），再跑 afterInit
+    bindSettings();
+    bindBrowse();
     tickClock();
     setInterval(tickClock, 1000);
     try {
