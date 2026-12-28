@@ -1,6 +1,6 @@
 import { api } from "../shared/src/api.ts";
 import { $ } from "../shared/src/utils.ts";
-import { BRAND } from "../product/brand.ts";
+import { paintUserBadge } from "../shared/src/user-badge.ts";
 
 export function formatIwaraRemain(r) {
   if (!r || r.remainingDays == null) return "";
@@ -50,31 +50,23 @@ export function formatIwaraLoginBlock(r) {
 
 export function updateIwaraUserBadge(r) {
   const el = $("#UserBadge");
-  const nameEl = $("#UserName");
-  const remainEl = $("#UserRemain");
   if (!el) return;
-  const setStack = (name, remain, cls) => {
-    if (nameEl) nameEl.textContent = name;
-    else el.textContent = name;
-    if (remainEl) remainEl.textContent = remain || "";
-    el.className = "sub header-stack " + cls;
-  };
   if (!r || !r.cookieSet) {
-    setStack("未配置凭证", "", `${BRAND.prefix}-user-err`);
+    paintUserBadge("未配置凭证", "", "err");
     el.title = "设置页粘贴 Cookie / Token";
     return;
   }
   const name = r.username || r.user || "";
   const remain = formatIwaraRemain(r);
   if (r.warnLevel === "expired") {
-    setStack("❌ 已过期", remain, `${BRAND.prefix}-user-err`);
+    paintUserBadge("❌ 已过期", remain, "err");
   } else if (!r.loggedIn) {
     const short = r.cfChallenge ? "Cookie 需更新" : (r.error || "未登录");
-    setStack("❌ " + short, "", `${BRAND.prefix}-user-err`);
+    paintUserBadge("❌ " + short, "", "err");
   } else if (r.warnLevel === "warn") {
-    setStack("⚠️ " + (name || "已登录"), remain, `${BRAND.prefix}-user-warn`);
+    paintUserBadge("⚠️ " + (name || "已登录"), remain, "warn");
   } else {
-    setStack("👤 " + (name || "已登录"), remain, `${BRAND.prefix}-user-ok`);
+    paintUserBadge("👤 " + (name || "已登录"), remain, "ok");
   }
   el.title = formatIwaraLoginBlock(r);
 }
