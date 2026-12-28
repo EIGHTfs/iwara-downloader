@@ -81,7 +81,7 @@ function themeColor() {
 function applyThemeBtn() {
   var night = document.documentElement.getAttribute("data-theme") === "night";
   var btn = $("#themeBtn");
-  if (btn) btn.textContent = night ? "☀ 白天" : "🌙 夜间";
+  if (btn) btn.innerHTML = window.playIcon(night ? "sun" : "moon") + (night ? " 白天" : " 夜间");
 }
 function initTheme() {
   applyThemeBtn();
@@ -352,7 +352,7 @@ function setStateBtn(btn, on, labelOn) {
   if (!btn) return;
   btn.dataset.on = on ? "true" : "false";
   btn.classList.toggle("on", on);
-  btn.textContent = on ? labelOn : (btn.dataset.off || "");
+  btn.innerHTML = on ? labelOn : (btn.dataset.off || "");
 }
 
 function refreshVideoState(vid) {
@@ -362,8 +362,8 @@ function refreshVideoState(vid) {
     .then(function (r) { return r.json(); })
     .then(function (j) {
       if (!j) return;
-      setStateBtn(likeBtn, !!j.liked, "❤️ 已点赞");
-      setStateBtn(followBtn, !!j.following, "✓ 已关注");
+      setStateBtn(likeBtn, !!j.liked, window.playIcon("heart") + " 已点赞");
+      setStateBtn(followBtn, !!j.following, window.playIcon("check") + " 已关注");
       // 记住 authorId：关注按钮用它；video-state 失败时无法关注也不误导
       if (j.authorId) followBtn && (followBtn.dataset.authorId = j.authorId);
     })
@@ -376,7 +376,7 @@ function bindStateButtons() {
   likeBtn = $("#likeBtn");
   followBtn = $("#followBtn");
   if (likeBtn) {
-    likeBtn.dataset.off = "❤️ 点赞";
+    likeBtn.dataset.off = window.playIcon("heart") + " 点赞";
     likeBtn.addEventListener("click", function () {
       var btn = likeBtn;
       if (btn.disabled) return;
@@ -392,7 +392,7 @@ function bindStateButtons() {
           });
       p.then(function (r) { return r.json(); })
         .then(function (j) {
-          if (j && j.ok) setStateBtn(btn, !on, "❤️ 已点赞");
+          if (j && j.ok) setStateBtn(btn, !on, window.playIcon("heart") + " 已点赞");
           else if (window.showFeedback) showFeedback((j && j.error) || (on ? "取消点赞失败" : "点赞失败"), "err");
         })
         .catch(function () {});
@@ -417,7 +417,7 @@ function bindStateButtons() {
           });
       p.then(function (r) { return r.json(); })
         .then(function (j) {
-          if (j && j.ok) setStateBtn(btn, !on, "✓ 已关注");
+          if (j && j.ok) setStateBtn(btn, !on, window.playIcon("check") + " 已关注");
           else if (window.showFeedback) showFeedback((j && j.error) || (on ? "取关失败" : "关注失败"), "err");
         })
         .catch(function () {});

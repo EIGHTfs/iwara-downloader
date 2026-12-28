@@ -1,4 +1,13 @@
 * { box-sizing: border-box; }
+/* 共享图标（shared/src/icons.ts）：随字号缩放、跟随 currentColor、垂直居中 */
+.ic {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.16em;
+  flex: none;
+  overflow: visible;
+}
 body {
   margin: 0;
   font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;

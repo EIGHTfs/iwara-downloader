@@ -40,15 +40,15 @@
       <span id="serverDate"></span>
       <span id="serverClock"></span>
     </span>
-<a class="btn ghost hbtn" href="/iwara-cred-fetch.user.js?v=7.7.2" id="btn-userscript" title="安装/更新油猴脚本：复制完整 Cookie 并一键发送到服务器" style="text-decoration:none"><span class="hbtn-icon">📥</span><span class="hbtn-txt">油猴脚本</span></a>
-    <button class="ghost" id="themeBtn" type="button" title="切换白天/夜间模式">🌙 夜间</button>
+<a class="btn ghost hbtn" href="/iwara-cred-fetch.user.js?v=7.7.2" id="btn-userscript" title="安装/更新油猴脚本：复制完整 Cookie 并一键发送到服务器" style="text-decoration:none"><span class="hbtn-icon" data-icon="inbox"></span><span class="hbtn-txt">油猴脚本</span></a>
+    <button class="ghost" id="themeBtn" type="button" title="切换白天/夜间模式"><span data-icon="moon"></span> 夜间</button>
     <button class="ghost" id="logoutBtn" type="button">退出登录</button>
   </div>
 </header>
 
 <!-- 2026-08-26：未设置密码 → 只警告、可直接使用 -->
 <div id="noPwdWarn" style="display:none;background:#fff3cd;color:#664d03;padding:8px 16px;text-align:center;font-size:13px">
-  ⚠️ 尚未设置访问密码 —— 当前局域网内任何人可访问本服务（设置页可修改密码）。
+  <span data-icon="alert"></span> 尚未设置访问密码 —— 当前局域网内任何人可访问本服务（设置页可修改密码）。
 </div>
 
 <div class="container">
@@ -59,7 +59,7 @@
 </div>
 
 <!-- 2026-09-01：保存设置改悬浮按钮（右下角，仅设置页显示） -->
-<div id="speedHud" class="speed-hud" hidden>⬇ 0 KB/s</div>
+<div id="speedHud" class="speed-hud" hidden><span data-icon="download"></span> 0 KB/s</div>
 
 <script src="js/partial-refresh.js"></script>
 <script src="components/search-date-range.js"></script>
@@ -72,7 +72,7 @@
   <div class="modal">
     <div class="modal-head">
       <b>选择下载目录</b>
-      <button class="ghost" id="browseClose" type="button">✕</button>
+      <button class="ghost" id="browseClose" type="button"><span data-icon="x"></span></button>
     </div>
     <div class="browse-path" id="browsePath"></div>
     <div class="browse-list" id="browseList"></div>

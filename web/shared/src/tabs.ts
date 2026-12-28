@@ -33,7 +33,7 @@ export function renderTabBar(tabs: { id: string; label: string }[]) {
     const el = document.createElement("div");
     el.className = "tab" + (i === 0 ? " active" : "");
     el.dataset.tab = t.id;
-    el.textContent = t.label;
+    el.innerHTML = t.label;   // label 可含图标 SVG（manifest 声明）
     bar.appendChild(el);
   });
 }

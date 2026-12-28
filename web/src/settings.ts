@@ -7,6 +7,7 @@ import { browseTargetInput, setBrowseTargetInput } from "./state.ts";
 import { $, diffArrow, esc, setStatus, showToast } from "../shared/src/utils.ts";
 import { showFeedback } from "./utils.ts";
 import { BRAND } from "../product/brand.ts";
+import { icon, setStatusIcon, showToastIcon } from "../shared/src/icons.ts";
 
 export async function checkAria2Device(pathStr) {
   const badge = $("#aria2SameBadge");
@@ -74,11 +75,11 @@ export async function loadBrowse(p) {
   el.textContent = r.path;
   $("#browseSelect").dataset.path = r.path;
   let html = "";
-  if (r.parent) html += `<div class="browse-item" data-path="${esc(r.parent)}">⬆ 上级目录</div>`;
+  if (r.parent) html += `<div class="browse-item" data-path="${esc(r.parent)}">${icon("upload")} 上级目录</div>`;
   if (!r.dirs || !r.dirs.length) html += '<div class="hint">（无子目录）</div>';
   (r.dirs || []).forEach((d) => {
     const full = r.path === "/" ? "/" + d : r.path + "/" + d;
-    html += `<div class="browse-item" data-path="${esc(full)}">📁 ${esc(d)}</div>`;
+    html += `<div class="browse-item" data-path="${esc(full)}">${icon("folder")} ${esc(d)}</div>`;
   });
   $("#browseList").innerHTML = html;
   $("#browseList").querySelectorAll(".browse-item").forEach((el2) => {
@@ -201,12 +202,12 @@ export function bindSettingsSave() {
         const r = await api("/api/settings", "POST", body);
         if (r.ok !== true) throw new Error(r.error || "保存失败");
         if (st) setStatus(st, "已保存", "ok");
-        showToast("✅ 已保存设置", "ok");
+        showToastIcon("check", "已保存设置", "ok");
         if (onOk) onOk(r);
         else afterCardSaved(r);
       } catch (e) {
         if (st) setStatus(st, e.message, "err");
-        showToast("❌ 保存失败：" + e.message, "err");
+        showToastIcon("x", "保存失败：" + e.message, "err");
       }
     });
   }
@@ -269,7 +270,7 @@ export function bindSettingsAccountCheck() {
     try {
       const r = okBody(await api("/api/account-check"));
       updateIwaraUserBadge(r);
-      el.textContent = formatIwaraLoginBlock(r);
+      el.innerHTML = formatIwaraLoginBlock(r);
       el.className = "login-detect " + (r.warnLevel === "expired" || !r.loggedIn || !r.cookieSet ? "err" : (r.warnLevel === "warn" ? "warn" : "ok"));
       if (r.loggedIn && kwType() === "users") loadFollowingUsers();
     } catch (e) {
@@ -374,7 +375,7 @@ export async function runRenameFiles(dryRun, extra = null) {
     if (!r.ok) throw new Error(r.error || "失败");
     if (dryRun) {
       const rows = (r.plan || []).slice(0, 200).map((row) => {
-        const warn = row.exists ? " ⚠目标已存在（确认执行后可单条强制覆盖）" : "";
+        const warn = row.exists ? " " + icon("alert") + "目标已存在（确认执行后可单条强制覆盖）" : "";
         return "<div class=\"item\"><span class=\"item-name\">" + diffArrow(row.fromName, row.toName) + warn + "</span></div>";
       }).join("");
       if (el) el.innerHTML = rows || "<div class=\"empty\">没有需要改名的文件</div>";

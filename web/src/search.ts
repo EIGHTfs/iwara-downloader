@@ -4,6 +4,7 @@ import { searchPollTimer, searchResults, setSearchPollTimer, setSearchResults, s
 import { likedMeta } from "./state.ts";
 import { switchTab } from "../shared/src/tabs.ts";
 import { $, esc, setStatus } from "../shared/src/utils.ts";
+import { icon } from "../shared/src/icons.ts";
 import { bindSearchShell } from "../shared/src/search-shell.ts";
 import { showFeedback } from "./utils.ts";
 
@@ -280,7 +281,7 @@ export function resultItemHtml(v) {
   // 已赞 badge 只读搜索 json 的 liked 字段（服务端 mergeLikedState 已补真实值）——单一数据源。
   // 播放页点赞/取消后由轮询 mtime 变化触发 updateLikedBadges 局部更新，不整表重建。
   const liked = (settings && settings.showLikedInSearch !== false && v.liked)
-    ? '<span class="badge liked" data-liked-badge>❤️ 已赞</span>' : "";
+    ? '<span class="badge liked" data-liked-badge>' + icon("heart") + ' 已赞</span>' : "";
   const href = "https://www.iwara.tv/video/" + encodeURIComponent(id);
   const src = thumbSrc(v);
   const img = src
@@ -338,5 +339,5 @@ export function renderSearchResults() {
   });
 }
 
-// 局部刷新已赞 badge（liked_state.json mtime 变化时调用）：只更新变化行的「❤️ 已赞」span，
+// 局部刷新已赞 badge（liked_state.json mtime 变化时调用）：只更新变化行的「已赞」span，
 // 不重建整表——搜索列表图片不闪、滚动位置不跳。每格 data-vid 定位，badge 用 data-liked-badge 标记。

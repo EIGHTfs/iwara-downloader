@@ -1,5 +1,6 @@
 import { api } from "../shared/src/api.ts";
-import { $ } from "../shared/src/utils.ts";
+import { $, esc } from "../shared/src/utils.ts";
+import { icon } from "../shared/src/icons.ts";
 import { paintUserBadge } from "../shared/src/user-badge.ts";
 
 export function formatIwaraRemain(r) {
@@ -10,42 +11,45 @@ export function formatIwaraRemain(r) {
   return "剩 " + (d < 10 ? d.toFixed(1) : Math.floor(d)) + " 天";
 }
 
-export function formatIwaraLoginText(r) {
-  if (!r || !r.cookieSet) return "尚未配置 Cookie / Token";
-  const name = r.username || r.user || "";
-  const remain = formatIwaraRemain(r);
-  if (r.warnLevel === "expired" || (!r.loggedIn && r.warnLevel === "expired")) return "❌ 登录已过期" + (remain ? "（" + remain + "）" : "");
-  if (!r.loggedIn) return (r.error || "未登录") + (r.cfChallenge ? "（需含 cf_clearance）" : "");
-  if (r.warnLevel === "warn") return "⚠️ 已登录：" + name + (remain ? "（" + remain + "，请尽快更新凭证）" : "");
-  return "✅ 已登录：" + name + (remain ? "（" + remain + "）" : "");
-}
-
-export function formatIwaraLoginBlock(r) {
+// 登录状态多行块（HTML，带图标）：行文本为纯文本，写入 DOM 前统一 esc。
+// 另给 btn 的 title 用一段纯文本（title 不解析 HTML）。
+function loginBlockRows(r) {
   const L = [];
   const cred = (r && r.cred) || {};
   const name = (r && (r.username || r.user)) || "";
   const remain = formatIwaraRemain(r);
   if (!r || !r.cookieSet) {
-    L.push("❌ 未配置 Cookie / Token");
+    L.push({ icon: "x", text: "未配置 Cookie / Token" });
   } else if (r.warnLevel === "expired") {
-    L.push("❌ 登录已过期" + (remain ? "（" + remain + "）" : ""));
+    L.push({ icon: "x", text: "登录已过期" + (remain ? "（" + remain + "）" : "") });
   } else if (r.loggedIn) {
-    L.push((r.warnLevel === "warn" ? "⚠️ 已登录" : "✅ 已登录") + (remain ? "（" + remain + "）" : ""));
-    L.push("👤 用户名: " + (name || "(未取到)"));
-    if (r.userId) L.push("🆔 用户 id: " + r.userId);
-    if (r.username) L.push("🔗 https://www.iwara.tv/profile/" + r.username);
-    if (r.warnLevel === "warn") L.push("请尽快更新凭证");
+    L.push({ icon: r.warnLevel === "warn" ? "alert" : "check", text: "已登录" + (remain ? "（" + remain + "）" : "") });
+    L.push({ icon: "user", text: "用户名: " + (name || "(未取到)") });
+    if (r.userId) L.push({ icon: "id", text: "用户 id: " + r.userId });
+    if (r.username) L.push({ icon: "link", text: "https://www.iwara.tv/profile/" + r.username });
+    if (r.warnLevel === "warn") L.push({ text: "请尽快更新凭证" });
   } else {
-    L.push("❌ 未登录");
-    if (r.error) L.push(r.error);
-    if (r.cfChallenge) L.push("（需含 cf_clearance）");
+    L.push({ icon: "x", text: "未登录" });
+    if (r.error) L.push({ text: r.error });
+    if (r.cfChallenge) L.push({ text: "（需含 cf_clearance）" });
   }
-  L.push("───");
-  L.push("完整 Cookie: " + (cred.cookieChars || 0) + " 字符 / " + (cred.cookieItems || 0) + " 项 ｜ 存于服务器（不回传明文）");
-  L.push("含 cf_clearance: " + (cred.hasCfClearance ? "✅ 有" : "❌ 无"));
-  L.push("refresh_token: " + (cred.hasToken ? "✅ 有" : "❌ 无")); // dsh-skip-sensitive（纯文本标签，非凭据）
-  L.push("access_token: " + (cred.hasAccessToken ? "✅ 有" : "❌ 无")); // dsh-skip-sensitive（纯文本标签，非凭据）
-  return L.join("\n");
+  L.push({ text: "───" });
+  L.push({ text: "完整 Cookie: " + (cred.cookieChars || 0) + " 字符 / " + (cred.cookieItems || 0) + " 项 ｜ 存于服务器（不回传明文）" });
+  L.push({ icon: cred.hasCfClearance ? "check" : "x", text: "含 cf_clearance: " + (cred.hasCfClearance ? "有" : "无") });
+  // 下面两行是纯文本标签，不是凭据值本身
+  L.push({ icon: cred.hasToken ? "check" : "x", text: "refresh_token: " + (cred.hasToken ? "有" : "无") });
+  L.push({ icon: cred.hasAccessToken ? "check" : "x", text: "access_token: " + (cred.hasAccessToken ? "有" : "无") });
+  return L;
+}
+
+export function formatIwaraLoginBlock(r) {
+  return loginBlockRows(r)
+    .map((row) => (row.icon ? icon(row.icon) + " " : "") + esc(row.text))
+    .join("\n");
+}
+
+export function formatIwaraLoginBlockText(r) {
+  return loginBlockRows(r).map((row) => row.text).join("\n");
 }
 
 export function updateIwaraUserBadge(r) {
@@ -59,16 +63,16 @@ export function updateIwaraUserBadge(r) {
   const name = r.username || r.user || "";
   const remain = formatIwaraRemain(r);
   if (r.warnLevel === "expired") {
-    paintUserBadge("❌ 已过期", remain, "err");
+    paintUserBadge(icon("x") + " 已过期", esc(remain), "err");
   } else if (!r.loggedIn) {
     const short = r.cfChallenge ? "Cookie 需更新" : (r.error || "未登录");
-    paintUserBadge("❌ " + short, "", "err");
+    paintUserBadge(icon("x") + " " + esc(short), "", "err");
   } else if (r.warnLevel === "warn") {
-    paintUserBadge("⚠️ " + (name || "已登录"), remain, "warn");
+    paintUserBadge(icon("alert") + " " + esc(name || "已登录"), esc(remain), "warn");
   } else {
-    paintUserBadge("👤 " + (name || "已登录"), remain, "ok");
+    paintUserBadge(icon("user") + " " + esc(name || "已登录"), esc(remain), "ok");
   }
-  el.title = formatIwaraLoginBlock(r);
+  el.title = formatIwaraLoginBlockText(r);
 }
 
 export async function refreshIwaraBadge() {

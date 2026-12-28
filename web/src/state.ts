@@ -14,7 +14,7 @@ export let browseTargetInput = null;
 
 export const lastBytes = new Map(); // id -> { t, bytes } 用于算速度
 
-// 本地点赞/关注状态（/api/liked-state）：搜索列表「❤️ 已赞 / 已关注」badge 以搜索 json 的
+// 本地点赞/关注状态（/api/liked-state）：搜索列表「已赞 / 已关注」badge 以搜索 json 的
 // liked/following 字段为唯一渲染数据源（服务端 mergeLikedState 已补真实值），
 // likedMeta 仅保留给播放页/下载勾选等其余场景兜底 + mtime 变化检测（驱动搜索行局部刷新）。
 

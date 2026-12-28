@@ -5,6 +5,7 @@ import { lastBytes } from "./state.ts";
 import { switchTab } from "../shared/src/tabs.ts";
 import { $, esc, fmtSize, fmtSpeed, setStatus } from "../shared/src/utils.ts";
 import { parseVideoIds, showFeedback, updateSpeedHud } from "./utils.ts";
+import { icon } from "../shared/src/icons.ts";
 
 export function bindBatch() {
   $("#batchBtn").addEventListener("click", async () => {
@@ -129,84 +130,6 @@ export function startTaskPoll() {
   setTaskPollTimer(setInterval(tick, 1500));
 }
 
-// function renderTask(task) {
-//   const stateText = { running: "下载中", idle: "空闲", paused: "已暂停" };
-//   $("#taskState").textContent = task ? (stateText[task.status] || task.status) : "无任务";
-//   if (!task || !(task.items || []).length) {
-//     $("#progressFill").style.width = "0%";
-//     $("#taskMeta").textContent = "尚未开始下载";
-//     $("#taskList").innerHTML = '<div class="empty">暂无任务</div>';
-//     $("#pauseBtn").disabled = true;
-//     $("#resumeBtn").disabled = true;
-//     $("#stopBtn").disabled = true;
-//     $("#retryBtn").disabled = true;
-//     if ($("#clearFailBtn")) $("#clearFailBtn").disabled = true;
-//     if ($("#clearDoneBtn")) $("#clearDoneBtn").disabled = true;
-//     return;
-//   }
-//   const items = task.items || [];
-//   const doneN = items.filter((it) => it.state === "done" || it.state === "skipped" || it.state === "submitted").length;
-//   const failN = items.filter((it) => it.state === "failed" || it.state === "error" || it.state === "retry-wait").length;
-//   const runN = items.filter((it) => it.state === "downloading").length;
-//   const pct = items.length ? Math.round((doneN / items.length) * 100) : 0;
-//   $("#progressFill").style.width = pct + "%";
-//   $("#taskMeta").textContent = "完成 " + doneN + " / " + items.length + "，失败 " + failN + (task.backend ? " · 后端 " + task.backend : "");
-//   $("#pauseBtn").disabled = task.status !== "running";
-//   $("#resumeBtn").disabled = task.status !== "paused";
-//   $("#stopBtn").disabled = task.status === "idle";
-//   $("#retryBtn").disabled = failN === 0;
-//   if ($("#clearFailBtn")) $("#clearFailBtn").disabled = failN === 0;
-//   if ($("#clearDoneBtn")) $("#clearDoneBtn").disabled = doneN === 0;
-// 
-//   const now = Date.now();
-//   const listHtml = [];
-//   for (const it of items) {
-//     const bytes = it.doneBytes || 0;
-//     let speedStr = "";
-//     if (it.state === "downloading") {
-//       const prev = lastBytes.get(it.id);
-//       if (prev && now > prev.t) {
-//         const sp = (bytes - prev.bytes) / ((now - prev.t) / 1000);
-//         speedStr = fmtSpeed(sp);
-//       }
-//       lastBytes.set(it.id, { t: now, bytes });
-//     }
-//     const icon = it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "✅"
-//       : (it.state === "failed" || it.state === "error" ? "❌" : (it.state === "downloading" ? "⬇" : "•"));
-//     const cls = it.state === "failed" || it.state === "error" ? "fail" : (it.state === "downloading" ? "" : "ok");
-//     const barCls = it.state === "failed" || it.state === "error" ? "row-bar-fail"
-//       : (it.state === "downloading" ? "row-bar-active"
-//         : (it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "row-bar-ok" : "row-bar-pending"));
-//     const p = Math.max(0, Math.min(100, it.progress || 0));
-//     const displayName = it.file || it.title || it.id;
-//     // 文件名模板已含标题，后面不再重复标题，只显示作者
-//     const meta = [it.author, speedStr, it.error].filter(Boolean).join(" · ");
-//     const thumb = it.id
-//       ? `<img class="row-thumb" src="/api/thumb?id=${encodeURIComponent(it.id)}" alt="" loading="lazy" onerror="this.style.display='none'">`
-//       : `<div class="row-thumb"></div>`;
-//     let actBtns = "";
-//     if (it.id) {
-//       actBtns += `<a class="mm-play-btn" href="/play.html?id=${encodeURIComponent(it.id)}" target="_blank" rel="noopener" title="本地播放">▶ 播放</a>`;
-//     }
-//     if (it.id && (it.state === "failed" || it.state === "error")) {
-//       actBtns += `<button type="button" class="mm-retry-btn" data-id="${esc(it.id)}" title="重试下载此视频">🔄 重试</button>` +
-//         `<button type="button" class="mm-skip-btn" data-id="${esc(it.id)}" title="从列表拿掉（不删文件）">🚫 跳过</button>`;
-//     } else if (it.id && (it.state === "done" || it.state === "skipped" || it.state === "submitted")) {
-//       actBtns += `<button type="button" class="mm-skip-btn" data-id="${esc(it.id)}" title="从列表拿掉（不删文件）">🚫 跳过</button>`;
-//     }
-//     const row = `<div class="item ${cls}">
-//       ${thumb}
-//       <span class="icon">${icon}</span>
-//       <span class="item-name">${esc(displayName)}
-//         <span class="row-bar ${barCls}"><span class="row-bar-fill" style="width:${p}%"></span></span>
-//       </span>
-//       <span class="status-text">${esc(it.state || "")} ${p}% ${esc(speedStr)} ${fmtSize(it.doneBytes)}${it.total ? " / " + fmtSize(it.total) : ""}${actBtns}<br>${esc(meta)}</span>
-//     </div>`;
-//     listHtml.push(row);
-//   }
-//   $("#taskList").innerHTML = listHtml.join("") || '<div class="empty">暂无任务</div>';
-// }
-
 export function rowDisplayName(it) {
   // 2026-09-03：列表闪名根因之一是 displayName = file || title || id，解析中途 title/file 轮换。
   // 任务名在列表闪动。稳定优先级：已解析模板文件名 > 标题 > id。
@@ -317,8 +240,8 @@ export function renderTaskRow(row, it, now) {
     }
     lastBytes.set(it.id, { t: now, bytes });
   }
-  const icon = it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "✅"
-    : (it.state === "failed" || it.state === "error" ? "❌" : (it.state === "downloading" ? "⬇" : "•"));
+  const statusIcon = it.state === "done" || it.state === "skipped" || it.state === "submitted" ? icon("check")
+    : (it.state === "failed" || it.state === "error" ? icon("x") : (it.state === "downloading" ? icon("download") : icon("dot")));
   const cls = it.state === "failed" || it.state === "error" ? "fail" : (it.state === "downloading" ? "" : "ok");
   const barCls = it.state === "failed" || it.state === "error" ? "row-bar-fail"
     : (it.state === "downloading" ? "row-bar-active"
@@ -330,7 +253,7 @@ export function renderTaskRow(row, it, now) {
   const thumbUrl = "/api/thumb?id=" + encodeURIComponent(it.id);
   refreshRowThumb(row, thumbUrl);
   const iconEl = row.querySelector(".icon");
-  if (iconEl) iconEl.textContent = icon;
+  if (iconEl) iconEl.innerHTML = statusIcon;
   updateRowName(row, displayName, p, barCls);
   const actBtns = rowActionButtons(it);
   updateRowStatus(row, it, p, speedStr, meta, actBtns);
@@ -391,23 +314,23 @@ export function updateRowName(row, displayName, p, barCls) {
 export function rowActionButtons(it) {
   let actBtns = "";
   if (it.id) {
-    actBtns += '<a class="mm-play-btn btn ghost" href="/' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener" title="本地播放">▶ 播放</a>';
+    actBtns += '<a class="mm-play-btn btn ghost" href="/' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener" title="本地播放">' + icon("play") + ' 播放</a>';
   }
   // 缺单条任务的暂停/继续，且无法通过终止中断
   if (it.id && it.state === "downloading") {
-    actBtns += '<button type="button" class="mm-pause-btn" data-id="' + esc(it.id) + '" title="暂停这一条">⏸ 暂停</button>' +
-      '<button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">⏹ 终止</button>';
+    actBtns += '<button type="button" class="mm-pause-btn" data-id="' + esc(it.id) + '" title="暂停这一条">' + icon("pause") + ' 暂停</button>' +
+      '<button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">' + icon("stop") + ' 终止</button>';
   } else if (it.id && it.state === "paused") {
-    actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="继续这一条">▶ 继续</button>' +
-      '<button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">⏹ 终止</button>';
+    actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="继续这一条">' + icon("play") + ' 继续</button>' +
+      '<button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">' + icon("stop") + ' 终止</button>';
   } else if (it.id && it.state === "stopped") {
-    actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="重新入队">▶ 继续</button>' +
-      '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+    actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="重新入队">' + icon("play") + ' 继续</button>' +
+      '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">' + icon("ban") + ' 移除</button>';
   } else if (it.id && (it.state === "failed" || it.state === "error" || it.state === "retry-wait")) {
-    actBtns += '<button type="button" class="mm-retry-btn" data-id="' + esc(it.id) + '" title="重试下载此视频">🔄 重试</button>' +
-      '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+    actBtns += '<button type="button" class="mm-retry-btn" data-id="' + esc(it.id) + '" title="重试下载此视频">' + icon("refresh") + ' 重试</button>' +
+      '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">' + icon("ban") + ' 移除</button>';
   } else if (it.id && (it.state === "done" || it.state === "skipped" || it.state === "submitted")) {
-    actBtns += '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+    actBtns += '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">' + icon("ban") + ' 移除</button>';
   }
   return actBtns;
 }

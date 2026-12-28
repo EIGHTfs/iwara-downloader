@@ -5,6 +5,7 @@ import { BRAND } from "./brand.ts";
 import { api } from "../shared/src/api.ts";
 import { $ } from "../shared/src/utils.ts";
 import { searchResults, setSearchResults } from "../shared/src/state.ts";
+import { icon } from "../shared/src/icons.ts";
 import { kwType, renderSearchResults, startSearchPoll } from "../src/search.ts";
 import { bindBrowse, bindSettings, fillSettings } from "../src/settings.ts";
 import { tickClock } from "../src/clock.ts";
@@ -27,10 +28,10 @@ export const manifest: ProductManifest = {
   id: "iwara",
   brand: BRAND,
   tabs: [
-    { id: "download", label: "⬇ 下载", html: downloadPanel.html, mount: downloadPanel.mount },
-    { id: "progress", label: "📊 下载进度", html: progressPanel.html, mount: progressPanel.mount },
-    { id: "search", label: "🔍 搜索", html: searchPanel.html, mount: searchPanel.mount },
-    { id: "settings", label: "⚙ 设置" },   // 设置区绑定在 afterInit（等分区 HTML 注入后再 bindSettings）
+    { id: "download", label: `${icon("download")} 下载`, html: downloadPanel.html, mount: downloadPanel.mount },
+    { id: "progress", label: `${icon("chart")} 下载进度`, html: progressPanel.html, mount: progressPanel.mount },
+    { id: "search", label: `${icon("search")} 搜索`, html: searchPanel.html, mount: searchPanel.mount },
+    { id: "settings", label: `${icon("gear")} 设置` },   // 设置区绑定在 afterInit（等分区 HTML 注入后再 bindSettings）
   ],
   settings: {
     sections: [
@@ -41,7 +42,7 @@ export const manifest: ProductManifest = {
       { id: "cred", title: "登录凭证", html: credSection.html },
       { id: "password", title: "修改密码", html: passwordSection.html },
       { id: "index", title: "视频索引", html: indexSection.html },
-      { id: "data", title: "📦 数据备份 / 恢复", html: dataSection.html },
+      { id: "data", title: `${icon("package")} 数据备份 / 恢复`, html: dataSection.html },
       { id: "update", title: "自动更新", html: updateSection.html },
     ],
   },

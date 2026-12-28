@@ -1,6 +1,7 @@
 // 产品专属工具（iwara）—— 通用工具（$ / esc / setStatus / showToast / fmtSize / fmtSpeed / diffArrow）
 // 在 ../shared/src/utils.ts，改这里别把通用工具再复制一份。
 import { $, fmtSpeed } from "../shared/src/utils.ts";
+import { icon } from "../shared/src/icons.ts";
 
 export function updateSpeedHud(task) {
   const el = $("#speedHud");
@@ -8,7 +9,7 @@ export function updateSpeedHud(task) {
   const sp = task && task.totalSpeed ? task.totalSpeed : 0;
   if (sp > 0) {
     el.hidden = false;
-    el.textContent = "⬇ " + fmtSpeed(sp);
+    el.innerHTML = icon("download") + " " + fmtSpeed(sp);
   } else {
     el.hidden = true;
   }

@@ -6,6 +6,7 @@
 // 启动搜索（按时间/关键词）、下载选中项、轮询、结果渲染仍留各产品（骨架不同）。
 import { searchResults, setSearchResults, brand } from "./state.ts";
 import { $, setStatus } from "./utils.ts";
+import { setStatusIcon } from "./icons.ts";
 import { api, withAuth } from "./api.ts";
 
 export interface SearchShellStrategy {
@@ -100,7 +101,7 @@ function bindSearchExportImport(strategy: SearchShellStrategy) {
       // 刷新显示：重新拉取合并后的 cache（结果集整体替换 → renderResults(true)）
       const c = await api("/api/search/cache");
       if (c.ok && c.cache && c.cache.results) { setSearchResults(c.cache.results); strategy.renderResults(true); }
-      setStatus($("#searchStatus"), `✅ 导入完成：新增 ${r.added} 条，覆盖 ${r.replaced} 条，当前共 ${r.total} 条`, "ok");
+      setStatusIcon($("#searchStatus"), "check", `导入完成：新增 ${r.added} 条，覆盖 ${r.replaced} 条，当前共 ${r.total} 条`, "ok");
     } catch (e) {
       setStatus($("#searchStatus"), "导入失败: " + e.message, "err");
     } finally {
@@ -123,7 +124,7 @@ function bindSearchSave() {
     try {
       const r = await api("/api/search/save", "POST", { results: searchResults });
       if (r.ok !== true) throw new Error(r.error || "保存失败");
-      setStatus($("#searchStatus"), `✅ 已保存 ${r.total} 条到 search_cache.json`, "ok");
+      setStatusIcon($("#searchStatus"), "check", `已保存 ${r.total} 条到 search_cache.json`, "ok");
     } catch (e) {
       setStatus($("#searchStatus"), "保存失败: " + e.message, "err");
     }

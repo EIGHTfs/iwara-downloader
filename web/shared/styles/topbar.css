@@ -17,7 +17,7 @@ header h1 { margin: 0; font-size: 20px; }
 .brand-block { display: flex; align-items: center; gap: 10px; }
 .brand-logo { height: 26px; width: auto; vertical-align: middle; object-fit: contain; }
 .brand-title { margin: 0; font-size: 14px; line-height: 1.2; font-weight: 700; }
-/* 顶部右侧三块各自竖排两行（用户名/剩多少天、年月日/时分秒、📥/油猴脚本） */
+/* 顶部右侧三块各自竖排两行（用户名/剩多少天、年月日/时分秒、图标/油猴脚本） */
 .hcol { display: flex; flex-direction: column; line-height: 1.35; text-align: center; white-space: nowrap; }
 .hcol b { font-weight: 600; font-size: 13px; }
 /* 统一 topbar 模板：嵌套 span 竖排（对齐 iwara 结构，JS 只填文本） */

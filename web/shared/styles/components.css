@@ -32,7 +32,7 @@
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .row.mt, .mt { margin-top: 10px; }
 /* 按钮外观同时作用于 <button> 与 .btn（<a> 当按钮用）。
-   下载列表的「▶ 播放」、顶栏「油猴脚本」都是 <a>：没有 .btn 时只继承到
+   下载列表的「播放」、顶栏「油猴脚本」都是 <a>：没有 .btn 时只继承到
    链接默认样式（蓝色带下划线、无边框底色），看起来不像按钮。 */
 button,
 .btn {

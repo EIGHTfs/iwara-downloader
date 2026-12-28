@@ -125,6 +125,67 @@ var IwaraWeb = (() => {
     return '<span class="diff-from">' + esc(from) + '</span> → <span class="diff-to">' + esc(to) + "</span>";
   }
 
+  // web/shared/src/icons.ts
+  var ICONS = {
+    check: '<path d="m5 12 4 4L19 6"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    alert: '<path d="M12 3 2 20h20L12 3Z"/><path d="M12 9v5"/><path d="M12 17h.01"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+    ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+    download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
+    "folder-open": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 10h18l-1.7 8.6a2 2 0 0 1-2 1.4H6.7a2 2 0 0 1-2-1.4L3 10Z"/>',
+    inbox: '<path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    chart: '<path d="M4 20h16"/><path d="M7 20v-8M12 20V4M17 20v-5"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.96 19.35a1.7 1.7 0 0 0-1.87.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3v-4h.08A1.7 1.7 0 0 0 4.65 8.96a1.7 1.7 0 0 0-.34-1.87l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.04-1.56V3h4v.08A1.7 1.7 0 0 0 15.04 4.65a1.7 1.7 0 0 0 1.87-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.56 1.04H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z"/>',
+    save: '<path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/>',
+    package: '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+    hourglass: '<path d="M7 3h10M7 21h10"/><path d="M8 3v3a4 4 0 0 0 1.6 3.2L12 11l2.4-1.8A4 4 0 0 0 16 6V3"/><path d="M8 21v-3a4 4 0 0 1 1.6-3.2L12 13l2.4 1.8A4 4 0 0 1 16 18v3"/>',
+    zap: '<path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/>',
+    "skip-forward": '<path d="M5 5l10 7-10 7V5Z"/><path d="M19 5v14"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    shuffle: '<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/>',
+    eraser: '<path d="m7 21-4-4a2 2 0 0 1 0-2.8l9.2-9.2a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L11 21H7Z"/><path d="m14 8 5 5"/>',
+    pencil: '<path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+    heart: '<path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1Z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>',
+    id: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M13 10h5M13 14h3"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-8 8"/>',
+    play: '<path d="M6 4l14 8-14 8V4Z"/>',
+    pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+    stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+    "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    dot: '<circle cx="12" cy="12" r="3"/>',
+    banana: '<path d="M4 15c1 4 5 6 9 6 4 0 7-2 7-4"/><path d="M8 14c2 3 5 4 8 4"/><path d="M15 3c0 3-1 6-3 8"/>'
+  };
+  function icon(name) {
+    const body = ICONS[name];
+    if (!body) return "";
+    return `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+  function paintIcons(root = document) {
+    root.querySelectorAll("[data-icon]").forEach((el) => {
+      el.innerHTML = icon(el.getAttribute("data-icon") || "");
+    });
+  }
+  function setStatusIcon(el, name, text, type = "") {
+    if (!el) return;
+    el.innerHTML = icon(name) + " " + esc(text);
+    el.className = type && type !== "status" ? "status " + type : "status";
+  }
+  function showToastIcon(name, text, type) {
+    showToast("", type);
+    const el = document.getElementById("appToast");
+    if (el) el.innerHTML = icon(name) + " " + esc(text);
+  }
+
   // web/shared/src/tabs.ts
   function bindTabs() {
     document.querySelectorAll(".tab").forEach((tab) => {
@@ -158,7 +219,7 @@ var IwaraWeb = (() => {
       const el = document.createElement("div");
       el.className = "tab" + (i === 0 ? " active" : "");
       el.dataset.tab = t.id;
-      el.textContent = t.label;
+      el.innerHTML = t.label;
       bar.appendChild(el);
     });
   }
@@ -182,7 +243,7 @@ var IwaraWeb = (() => {
     const btn = $("#themeBtn");
     const isNight = () => document.documentElement.getAttribute("data-theme") === "night";
     const apply = () => {
-      if (btn) btn.textContent = isNight() ? "☀️ 白天" : "🌙 夜间";
+      if (btn) btn.innerHTML = icon(isNight() ? "sun" : "moon") + " " + (isNight() ? "白天" : "夜间");
       try {
         localStorage.setItem(storageKey, isNight() ? "night" : "day");
       } catch (_) {
@@ -225,6 +286,10 @@ var IwaraWeb = (() => {
   // web/shared/src/index.ts
   async function boot(manifest2) {
     setBrand(manifest2.brand);
+    window.api = api;
+    window.esc = esc;
+    window.icon = icon;
+    paintIcons();
     const ctx = {
       api,
       toast: (msg, kind) => showToast(msg, kind),
@@ -338,7 +403,7 @@ var IwaraWeb = (() => {
           const span = document.createElement("span");
           span.className = "badge liked";
           span.setAttribute("data-liked-badge", "");
-          span.textContent = "❤️ 已赞";
+          span.innerHTML = icon("heart") + " 已赞";
           nameEl.appendChild(span);
         }
       } else if (!want && has) {
@@ -530,7 +595,7 @@ var IwaraWeb = (() => {
           setSearchResults(c.cache.results);
           strategy.renderResults(true);
         }
-        setStatus($("#searchStatus"), `✅ 导入完成：新增 ${r.added} 条，覆盖 ${r.replaced} 条，当前共 ${r.total} 条`, "ok");
+        setStatusIcon($("#searchStatus"), "check", `导入完成：新增 ${r.added} 条，覆盖 ${r.replaced} 条，当前共 ${r.total} 条`, "ok");
       } catch (e) {
         setStatus($("#searchStatus"), "导入失败: " + e.message, "err");
       } finally {
@@ -549,7 +614,7 @@ var IwaraWeb = (() => {
       try {
         const r = await api("/api/search/save", "POST", { results: searchResults });
         if (r.ok !== true) throw new Error(r.error || "保存失败");
-        setStatus($("#searchStatus"), `✅ 已保存 ${r.total} 条到 search_cache.json`, "ok");
+        setStatusIcon($("#searchStatus"), "check", `已保存 ${r.total} 条到 search_cache.json`, "ok");
       } catch (e) {
         setStatus($("#searchStatus"), "保存失败: " + e.message, "err");
       }
@@ -563,7 +628,7 @@ var IwaraWeb = (() => {
     const sp = task && task.totalSpeed ? task.totalSpeed : 0;
     if (sp > 0) {
       el.hidden = false;
-      el.textContent = "⬇ " + fmtSpeed(sp);
+      el.innerHTML = icon("download") + " " + fmtSpeed(sp);
     } else {
       el.hidden = true;
     }
@@ -860,7 +925,7 @@ var IwaraWeb = (() => {
     const when = v.createdAt ? new Date(v.createdAt).toLocaleString("zh-CN", { hour12: false }) : "";
     const tag = videoNsfw(v) ? '<span class="badge nsfw">R18</span>' : '<span class="badge normal">普通</span>';
     const id = videoId(v);
-    const liked = settings && settings.showLikedInSearch !== false && v.liked ? '<span class="badge liked" data-liked-badge>❤️ 已赞</span>' : "";
+    const liked = settings && settings.showLikedInSearch !== false && v.liked ? '<span class="badge liked" data-liked-badge>' + icon("heart") + " 已赞</span>" : "";
     const href = "https://www.iwara.tv/video/" + encodeURIComponent(id);
     const src = thumbSrc(v);
     const img = src ? `<img class="row-thumb" src="${esc(src)}" alt="" loading="lazy" data-base="${esc(src)}">` : `<div class="row-thumb" style="background:var(--card2)"></div>`;
@@ -925,9 +990,9 @@ var IwaraWeb = (() => {
     if (!el) return null;
     const nameEl = $("#UserName");
     const remainEl = $("#UserRemain");
-    if (nameEl) nameEl.textContent = name;
-    else el.textContent = name;
-    if (remainEl) remainEl.textContent = remain || "";
+    if (nameEl) nameEl.innerHTML = name;
+    else el.innerHTML = name;
+    if (remainEl) remainEl.innerHTML = remain || "";
     el.className = "sub header-stack " + (tone ? `${brand.prefix}-user-${tone}` : "");
     return el;
   }
@@ -940,32 +1005,38 @@ var IwaraWeb = (() => {
     if (d < 1) return "不足 1 天";
     return "剩 " + (d < 10 ? d.toFixed(1) : Math.floor(d)) + " 天";
   }
-  function formatIwaraLoginBlock(r) {
+  function loginBlockRows(r) {
     const L = [];
     const cred = r && r.cred || {};
     const name = r && (r.username || r.user) || "";
     const remain = formatIwaraRemain(r);
     if (!r || !r.cookieSet) {
-      L.push("❌ 未配置 Cookie / Token");
+      L.push({ icon: "x", text: "未配置 Cookie / Token" });
     } else if (r.warnLevel === "expired") {
-      L.push("❌ 登录已过期" + (remain ? "（" + remain + "）" : ""));
+      L.push({ icon: "x", text: "登录已过期" + (remain ? "（" + remain + "）" : "") });
     } else if (r.loggedIn) {
-      L.push((r.warnLevel === "warn" ? "⚠️ 已登录" : "✅ 已登录") + (remain ? "（" + remain + "）" : ""));
-      L.push("👤 用户名: " + (name || "(未取到)"));
-      if (r.userId) L.push("🆔 用户 id: " + r.userId);
-      if (r.username) L.push("🔗 https://www.iwara.tv/profile/" + r.username);
-      if (r.warnLevel === "warn") L.push("请尽快更新凭证");
+      L.push({ icon: r.warnLevel === "warn" ? "alert" : "check", text: "已登录" + (remain ? "（" + remain + "）" : "") });
+      L.push({ icon: "user", text: "用户名: " + (name || "(未取到)") });
+      if (r.userId) L.push({ icon: "id", text: "用户 id: " + r.userId });
+      if (r.username) L.push({ icon: "link", text: "https://www.iwara.tv/profile/" + r.username });
+      if (r.warnLevel === "warn") L.push({ text: "请尽快更新凭证" });
     } else {
-      L.push("❌ 未登录");
-      if (r.error) L.push(r.error);
-      if (r.cfChallenge) L.push("（需含 cf_clearance）");
+      L.push({ icon: "x", text: "未登录" });
+      if (r.error) L.push({ text: r.error });
+      if (r.cfChallenge) L.push({ text: "（需含 cf_clearance）" });
     }
-    L.push("───");
-    L.push("完整 Cookie: " + (cred.cookieChars || 0) + " 字符 / " + (cred.cookieItems || 0) + " 项 ｜ 存于服务器（不回传明文）");
-    L.push("含 cf_clearance: " + (cred.hasCfClearance ? "✅ 有" : "❌ 无"));
-    L.push("refresh_token: " + (cred.hasToken ? "✅ 有" : "❌ 无"));
-    L.push("access_token: " + (cred.hasAccessToken ? "✅ 有" : "❌ 无"));
-    return L.join("\n");
+    L.push({ text: "───" });
+    L.push({ text: "完整 Cookie: " + (cred.cookieChars || 0) + " 字符 / " + (cred.cookieItems || 0) + " 项 ｜ 存于服务器（不回传明文）" });
+    L.push({ icon: cred.hasCfClearance ? "check" : "x", text: "含 cf_clearance: " + (cred.hasCfClearance ? "有" : "无") });
+    L.push({ icon: cred.hasToken ? "check" : "x", text: "refresh_token: " + (cred.hasToken ? "有" : "无") });
+    L.push({ icon: cred.hasAccessToken ? "check" : "x", text: "access_token: " + (cred.hasAccessToken ? "有" : "无") });
+    return L;
+  }
+  function formatIwaraLoginBlock(r) {
+    return loginBlockRows(r).map((row) => (row.icon ? icon(row.icon) + " " : "") + esc(row.text)).join("\n");
+  }
+  function formatIwaraLoginBlockText(r) {
+    return loginBlockRows(r).map((row) => row.text).join("\n");
   }
   function updateIwaraUserBadge(r) {
     const el = $("#UserBadge");
@@ -978,16 +1049,16 @@ var IwaraWeb = (() => {
     const name = r.username || r.user || "";
     const remain = formatIwaraRemain(r);
     if (r.warnLevel === "expired") {
-      paintUserBadge("❌ 已过期", remain, "err");
+      paintUserBadge(icon("x") + " 已过期", esc(remain), "err");
     } else if (!r.loggedIn) {
       const short = r.cfChallenge ? "Cookie 需更新" : r.error || "未登录";
-      paintUserBadge("❌ " + short, "", "err");
+      paintUserBadge(icon("x") + " " + esc(short), "", "err");
     } else if (r.warnLevel === "warn") {
-      paintUserBadge("⚠️ " + (name || "已登录"), remain, "warn");
+      paintUserBadge(icon("alert") + " " + esc(name || "已登录"), esc(remain), "warn");
     } else {
-      paintUserBadge("👤 " + (name || "已登录"), remain, "ok");
+      paintUserBadge(icon("user") + " " + esc(name || "已登录"), esc(remain), "ok");
     }
-    el.title = formatIwaraLoginBlock(r);
+    el.title = formatIwaraLoginBlockText(r);
   }
   async function refreshIwaraBadge() {
     try {
@@ -1076,11 +1147,11 @@ var IwaraWeb = (() => {
     el.textContent = r.path;
     $("#browseSelect").dataset.path = r.path;
     let html13 = "";
-    if (r.parent) html13 += `<div class="browse-item" data-path="${esc(r.parent)}">⬆ 上级目录</div>`;
+    if (r.parent) html13 += `<div class="browse-item" data-path="${esc(r.parent)}">${icon("upload")} 上级目录</div>`;
     if (!r.dirs || !r.dirs.length) html13 += '<div class="hint">（无子目录）</div>';
     (r.dirs || []).forEach((d) => {
       const full = r.path === "/" ? "/" + d : r.path + "/" + d;
-      html13 += `<div class="browse-item" data-path="${esc(full)}">📁 ${esc(d)}</div>`;
+      html13 += `<div class="browse-item" data-path="${esc(full)}">${icon("folder")} ${esc(d)}</div>`;
     });
     $("#browseList").innerHTML = html13;
     $("#browseList").querySelectorAll(".browse-item").forEach((el2) => {
@@ -1182,12 +1253,12 @@ var IwaraWeb = (() => {
           const r = await api("/api/settings", "POST", body);
           if (r.ok !== true) throw new Error(r.error || "保存失败");
           if (st) setStatus(st, "已保存", "ok");
-          showToast("✅ 已保存设置", "ok");
+          showToastIcon("check", "已保存设置", "ok");
           if (onOk) onOk(r);
           else afterCardSaved(r);
         } catch (e) {
           if (st) setStatus(st, e.message, "err");
-          showToast("❌ 保存失败：" + e.message, "err");
+          showToastIcon("x", "保存失败：" + e.message, "err");
         }
       });
     }
@@ -1237,7 +1308,7 @@ var IwaraWeb = (() => {
       try {
         const r = okBody(await api("/api/account-check"));
         updateIwaraUserBadge(r);
-        el.textContent = formatIwaraLoginBlock(r);
+        el.innerHTML = formatIwaraLoginBlock(r);
         el.className = "login-detect " + (r.warnLevel === "expired" || !r.loggedIn || !r.cookieSet ? "err" : r.warnLevel === "warn" ? "warn" : "ok");
         if (r.loggedIn && kwType() === "users") loadFollowingUsers();
       } catch (e) {
@@ -1333,7 +1404,7 @@ var IwaraWeb = (() => {
       if (!r.ok) throw new Error(r.error || "失败");
       if (dryRun) {
         const rows = (r.plan || []).slice(0, 200).map((row) => {
-          const warn = row.exists ? " ⚠目标已存在（确认执行后可单条强制覆盖）" : "";
+          const warn = row.exists ? " " + icon("alert") + "目标已存在（确认执行后可单条强制覆盖）" : "";
           return '<div class="item"><span class="item-name">' + diffArrow(row.fromName, row.toName) + warn + "</span></div>";
         }).join("");
         if (el) el.innerHTML = rows || '<div class="empty">没有需要改名的文件</div>';
@@ -1629,7 +1700,7 @@ var IwaraWeb = (() => {
       }
       lastBytes.set(it.id, { t: now, bytes });
     }
-    const icon = it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "✅" : it.state === "failed" || it.state === "error" ? "❌" : it.state === "downloading" ? "⬇" : "•";
+    const statusIcon = it.state === "done" || it.state === "skipped" || it.state === "submitted" ? icon("check") : it.state === "failed" || it.state === "error" ? icon("x") : it.state === "downloading" ? icon("download") : icon("dot");
     const cls = it.state === "failed" || it.state === "error" ? "fail" : it.state === "downloading" ? "" : "ok";
     const barCls = it.state === "failed" || it.state === "error" ? "row-bar-fail" : it.state === "downloading" ? "row-bar-active" : it.state === "done" || it.state === "skipped" || it.state === "submitted" ? "row-bar-ok" : "row-bar-pending";
     const p = Math.max(0, Math.min(100, it.progress || 0));
@@ -1639,7 +1710,7 @@ var IwaraWeb = (() => {
     const thumbUrl = "/api/thumb?id=" + encodeURIComponent(it.id);
     refreshRowThumb(row, thumbUrl);
     const iconEl = row.querySelector(".icon");
-    if (iconEl) iconEl.textContent = icon;
+    if (iconEl) iconEl.innerHTML = statusIcon;
     updateRowName(row, displayName, p, barCls);
     const actBtns = rowActionButtons(it);
     updateRowStatus(row, it, p, speedStr, meta, actBtns);
@@ -1697,18 +1768,18 @@ var IwaraWeb = (() => {
   function rowActionButtons(it) {
     let actBtns = "";
     if (it.id) {
-      actBtns += '<a class="mm-play-btn btn ghost" href="/' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener" title="本地播放">▶ 播放</a>';
+      actBtns += '<a class="mm-play-btn btn ghost" href="/' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener" title="本地播放">' + icon("play") + " 播放</a>";
     }
     if (it.id && it.state === "downloading") {
-      actBtns += '<button type="button" class="mm-pause-btn" data-id="' + esc(it.id) + '" title="暂停这一条">⏸ 暂停</button><button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">⏹ 终止</button>';
+      actBtns += '<button type="button" class="mm-pause-btn" data-id="' + esc(it.id) + '" title="暂停这一条">' + icon("pause") + ' 暂停</button><button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">' + icon("stop") + " 终止</button>";
     } else if (it.id && it.state === "paused") {
-      actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="继续这一条">▶ 继续</button><button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">⏹ 终止</button>';
+      actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="继续这一条">' + icon("play") + ' 继续</button><button type="button" class="mm-stop-btn" data-id="' + esc(it.id) + '" title="终止这一条（不删文件）">' + icon("stop") + " 终止</button>";
     } else if (it.id && it.state === "stopped") {
-      actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="重新入队">▶ 继续</button><button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+      actBtns += '<button type="button" class="mm-resume-btn" data-id="' + esc(it.id) + '" title="重新入队">' + icon("play") + ' 继续</button><button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">' + icon("ban") + " 移除</button>";
     } else if (it.id && (it.state === "failed" || it.state === "error" || it.state === "retry-wait")) {
-      actBtns += '<button type="button" class="mm-retry-btn" data-id="' + esc(it.id) + '" title="重试下载此视频">🔄 重试</button><button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+      actBtns += '<button type="button" class="mm-retry-btn" data-id="' + esc(it.id) + '" title="重试下载此视频">' + icon("refresh") + ' 重试</button><button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">' + icon("ban") + " 移除</button>";
     } else if (it.id && (it.state === "done" || it.state === "skipped" || it.state === "submitted")) {
-      actBtns += '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">🚫 移除</button>';
+      actBtns += '<button type="button" class="mm-skip-btn" data-id="' + esc(it.id) + '" title="从列表移除（不删文件）">' + icon("ban") + " 移除</button>";
     }
     return actBtns;
   }
@@ -1840,7 +1911,7 @@ var IwaraWeb = (() => {
         <label style="flex:1">下载根目录
           <input type="text" id="set-downloadPath" placeholder="下载路径根目录" style="width:100%">
         </label>
-        <button class="ghost" id="browsePathBtn" type="button" title="读取本地选择目录">📂</button>
+        <button class="ghost" id="browsePathBtn" type="button" title="读取本地选择目录">${icon("folder-open")}</button>
       </div>
       <div class="row mt">
         <label style="flex:1">文件名模板
@@ -1850,10 +1921,10 @@ var IwaraWeb = (() => {
       <p class="hint" style="margin-top:8px">必须含 <code>{ID}</code>：封面 <code>&lt;id&gt;.jpg</code>、json、视频文件都靠这个 id 对上。其它变量：<code>{TITLE}</code> 标题　<code>{ALIAS}</code> 作者显示名　<code>{AUTHOR}</code> 作者用户名　<code>{QUALITY}</code> 清晰度　<code>{UPLOADTIME}</code> 上传时间　<code>{NOWTIME}</code> 下载时间</p>
         <p class="hint">模板里的 <code>/</code> 是目录分隔：写 <code>{AUTHOR}/Iwara_-_{TITLE}_[{ID}]</code> 即按作者分目录；不写 <code>/</code> 则直接存下载根目录。</p>
       <div class="row mt">
-        <button class="primary" id="savePathBtn" type="button">💾 保存路径与命名</button>
+        <button class="primary" id="savePathBtn" type="button">${icon("save")} 保存路径与命名</button>
         <span class="status" id="pathStatus"></span>
       </div>
-      <h3 style="margin:14px 0 8px;font-size:14px;color:var(--primary)">✏️ 按模板重命名文件</h3>
+      <h3 style="margin:14px 0 8px;font-size:14px;color:var(--primary)">${icon("pencil")} 按模板重命名文件</h3>
       <p class="hint" style="margin:4px 0 8px">只认 json/index 里的 id。预览后点确认执行（无弹窗）。目标已存在会失败，可对那一条点「强制执行」覆盖重复。</p>
       <div class="row">
         <button id="renamePreviewBtn" type="button">预览重命名计划</button>
@@ -1879,7 +1950,7 @@ var IwaraWeb = (() => {
         <label><input type="checkbox" id="set-autoFollow"> 下载视频时自动关注作者</label>
       </div>
       <div class="row mt">
-        <button class="primary" id="saveLikedBtn" type="button">💾 保存点赞/关注设置</button>
+        <button class="primary" id="saveLikedBtn" type="button">${icon("save")} 保存点赞/关注设置</button>
         <span class="status" id="likedStatus"></span>
       </div>
     </div>
@@ -1893,7 +1964,7 @@ var IwaraWeb = (() => {
         <label><input type="checkbox" id="set-playPublic" checked> 视频播放公开（选中 = 免登录播放，不选 = 需服务端登录）</label>
       </div>
       <div class="row mt">
-        <button class="primary" id="savePlayBtn" type="button">💾 保存播放设置</button>
+        <button class="primary" id="savePlayBtn" type="button">${icon("save")} 保存播放设置</button>
         <span class="status" id="playStatus"></span>
       </div>
     </div>
@@ -1938,7 +2009,7 @@ var IwaraWeb = (() => {
         </label>
       </div>
       <div class="row mt">
-        <button class="primary" id="saveBackendBtn" type="button">💾 保存下载后端</button>
+        <button class="primary" id="saveBackendBtn" type="button">${icon("save")} 保存下载后端</button>
         <span class="status" id="backendStatus"></span>
       </div>
     </div>
@@ -1955,7 +2026,7 @@ var IwaraWeb = (() => {
         </label>
       </div>
       <div class="row mt">
-        <button class="primary" id="saveCookieBtn" type="button">💾 保存凭证</button>
+        <button class="primary" id="saveCookieBtn" type="button">${icon("save")} 保存凭证</button>
         <span class="status" id="cookieStatus"></span>
       </div>
       <div class="row mt">
@@ -1987,8 +2058,8 @@ var IwaraWeb = (() => {
       <h2>视频索引</h2>
       <p class="hint">总表 <code>${BRAND.prefix}-index.json</code>：以视频 id 为键，只存作者名/用户名、标题、fileId、时长、tags、上传日。不算 hash。下载目录本机可写则写到那里；Aria2 远程路径写不了时写到服务数据目录。可导入别人 dump，或扫描下载目录 json。</p>
       <div class="row">
-        <button class="primary" id="exportIndexBtn" type="button">⬇ 导出索引</button>
-        <button class="ghost" id="importIndexBtn" type="button">⬆ 导入索引</button>
+        <button class="primary" id="exportIndexBtn" type="button">${icon("download")} 导出索引</button>
+        <button class="ghost" id="importIndexBtn" type="button">${icon("upload")} 导入索引</button>
         <button class="ghost" id="scanIndexBtn" type="button">扫描下载目录</button>
         <input type="file" id="importIndexFile" accept=".json,application/json" style="display:none">
       </div>
@@ -1999,11 +2070,11 @@ var IwaraWeb = (() => {
   // web/product/sections/data.ts
   var html11 = `
 <div class="card">
-      <h2>📦 数据备份 / 恢复</h2>
+      <h2>${icon("package")} 数据备份 / 恢复</h2>
       <p class="hint">导出为 zip：包含全部用户数据（配置、搜索记录、下载任务、索引/映射等，按 <code>userdata-manifest.json</code> 清单）。换机/重装后导入即可恢复。</p>
       <div class="row">
-        <button class="primary" id="exportDataBtn" type="button">⬇ 导出用户数据</button>
-        <button class="ghost" id="importDataBtn" type="button">⬆ 导入用户数据</button>
+        <button class="primary" id="exportDataBtn" type="button">${icon("download")} 导出用户数据</button>
+        <button class="ghost" id="importDataBtn" type="button">${icon("upload")} 导入用户数据</button>
         <input type="file" id="importDataFile" accept=".zip" style="display:none">
       </div>
       <div class="status" id="dataStatus"></div>
@@ -2020,10 +2091,10 @@ var IwaraWeb = (() => {
     id: "iwara",
     brand: BRAND,
     tabs: [
-      { id: "download", label: "⬇ 下载", html, mount },
-      { id: "progress", label: "📊 下载进度", html: html2, mount: mount2 },
-      { id: "search", label: "🔍 搜索", html: html3, mount: mount3 },
-      { id: "settings", label: "⚙ 设置" }
+      { id: "download", label: `${icon("download")} 下载`, html, mount },
+      { id: "progress", label: `${icon("chart")} 下载进度`, html: html2, mount: mount2 },
+      { id: "search", label: `${icon("search")} 搜索`, html: html3, mount: mount3 },
+      { id: "settings", label: `${icon("gear")} 设置` }
       // 设置区绑定在 afterInit（等分区 HTML 注入后再 bindSettings）
     ],
     settings: {
@@ -2035,7 +2106,7 @@ var IwaraWeb = (() => {
         { id: "cred", title: "登录凭证", html: html8 },
         { id: "password", title: "修改密码", html: html9 },
         { id: "index", title: "视频索引", html: html10 },
-        { id: "data", title: "📦 数据备份 / 恢复", html: html11 },
+        { id: "data", title: `${icon("package")} 数据备份 / 恢复`, html: html11 },
         { id: "update", title: "自动更新", html: html12 }
       ]
     },

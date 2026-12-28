@@ -59,7 +59,7 @@ function makeGroup(container, rel) {
   var gname = rel || "根目录";
   var header = document.createElement("div");
   header.className = "playlist-group-header" + (collapsedRels[rel] ? " collapsed" : "");
-  header.innerHTML = '<span class="arrow">▾</span><span class="gname">' + esc(gname) + '</span><span class="gcount"></span>';
+  header.innerHTML = '<span class="arrow">' + window.playIcon("chevron-down") + '</span><span class="gname">' + esc(gname) + '</span><span class="gcount"></span>';
   var body = document.createElement("div");
   body.className = "playlist-group-body";
   header.onclick = function () {

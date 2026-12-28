@@ -3,6 +3,7 @@ import { kwType, onKwTypeChange, runUserVideos, videoId } from "./search.ts";
 import { searchResults, settings } from "../shared/src/state.ts";
 import { followingLoaded, followingUsers, lastLikedMtime, likedMeta, likedMetaLoaded, setFollowingLoaded, setFollowingUsers, setLastLikedMtime, setLikedMeta, setLikedMetaLoaded } from "./state.ts";
 import { $, esc, setStatus } from "../shared/src/utils.ts";
+import { icon } from "../shared/src/icons.ts";
 
 export async function refreshLikedMeta() {
   const prevMtime = lastLikedMtime;
@@ -53,7 +54,7 @@ export function updateLikedBadges() {
         const span = document.createElement("span");
         span.className = "badge liked";
         span.setAttribute("data-liked-badge", "");
-        span.textContent = "❤️ 已赞";
+        span.innerHTML = icon("heart") + " 已赞";
         nameEl.appendChild(span);
       }
     } else if (!want && has) {

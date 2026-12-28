@@ -1,4 +1,5 @@
 // iwara 设置分区「cred」：HTML 模板（由 manifest 声明、内核注入 #panel-settings）。
+import { icon } from "../../shared/src/icons.ts";
 export const html = `
 <div class="card">
       <h2>登录凭证</h2>
@@ -9,7 +10,7 @@ export const html = `
         </label>
       </div>
       <div class="row mt">
-        <button class="primary" id="saveCookieBtn" type="button">💾 保存凭证</button>
+        <button class="primary" id="saveCookieBtn" type="button">${icon("save")} 保存凭证</button>
         <span class="status" id="cookieStatus"></span>
       </div>
       <div class="row mt">

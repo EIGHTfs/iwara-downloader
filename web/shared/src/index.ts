@@ -1,6 +1,7 @@
 // 内核入口：boot(manifest) —— 统一初始化 + 按 manifest 声明挂载 tab / 设置分区。
 import { api } from "./api.ts";
-import { $, showToast } from "./utils.ts";
+import { $, esc, showToast } from "./utils.ts";
+import { icon, paintIcons } from "./icons.ts";
 import { bindTabs, mountPanels, renderTabBar } from "./tabs.ts";
 import { bindTheme } from "./theme.ts";
 import { bindLogout } from "./session.ts";
@@ -10,6 +11,11 @@ import type { KernelContext, ProductManifest } from "./types.ts";
 
 export async function boot(manifest: ProductManifest): Promise<KernelContext> {
   setBrand(manifest.brand);
+  // 经典脚本（web/components/path-picker.js）不是 ES 模块，需要从 window 取这些工具函数
+  window.api = api;
+  window.esc = esc;
+  window.icon = icon;
+  paintIcons();   // 静态 HTML 里的 <span data-icon="…"> 占位统一填图标
   const ctx: KernelContext = {
     api,
     toast: (msg, kind) => showToast(msg, kind),

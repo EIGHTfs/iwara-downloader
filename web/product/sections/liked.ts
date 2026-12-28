@@ -1,4 +1,5 @@
 // iwara 设置分区「liked」：HTML 模板（由 manifest 声明、内核注入 #panel-settings）。
+import { icon } from "../../shared/src/icons.ts";
 export const html = `
 <div class="card">
       <h2>点赞 / 关注</h2>
@@ -13,7 +14,7 @@ export const html = `
         <label><input type="checkbox" id="set-autoFollow"> 下载视频时自动关注作者</label>
       </div>
       <div class="row mt">
-        <button class="primary" id="saveLikedBtn" type="button">💾 保存点赞/关注设置</button>
+        <button class="primary" id="saveLikedBtn" type="button">${icon("save")} 保存点赞/关注设置</button>
         <span class="status" id="likedStatus"></span>
       </div>
     </div>

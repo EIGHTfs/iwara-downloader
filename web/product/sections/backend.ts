@@ -1,4 +1,5 @@
 // iwara 设置分区「backend」：HTML 模板（由 manifest 声明、内核注入 #panel-settings）。
+import { icon } from "../../shared/src/icons.ts";
 export const html = `
 <div class="card">
       <h2>下载后端</h2>
@@ -37,7 +38,7 @@ export const html = `
         </label>
       </div>
       <div class="row mt">
-        <button class="primary" id="saveBackendBtn" type="button">💾 保存下载后端</button>
+        <button class="primary" id="saveBackendBtn" type="button">${icon("save")} 保存下载后端</button>
         <span class="status" id="backendStatus"></span>
       </div>
     </div>
