@@ -1,6 +1,7 @@
 // iwara 的 composition root：声明本产品的 tab / 设置分区 / 品牌 —— 内核 boot(manifest) 按此挂载。
 // 面板与设置分区的 HTML 模板在 ./panels/*、./sections/*（从 index.html 迁出）。
 import type { ProductManifest } from "../shared/src/types.ts";
+import { BRAND } from "./brand.ts";
 import { api } from "../shared/src/api.ts";
 import { $ } from "../shared/src/utils.ts";
 import { searchResults, setSearchResults } from "../shared/src/state.ts";
@@ -24,7 +25,7 @@ import * as updateSection from "./sections/update.ts";
 
 export const manifest: ProductManifest = {
   id: "iwara",
-  brand: { prefix: "iwara", title: "iwara 下载器", themeKey: "iwara-theme" },
+  brand: BRAND,
   tabs: [
     { id: "download", label: "⬇ 下载", html: downloadPanel.html, mount: downloadPanel.mount },
     { id: "progress", label: "📊 下载进度", html: progressPanel.html, mount: progressPanel.mount },
@@ -59,14 +60,14 @@ export const manifest: ProductManifest = {
     refreshIwaraBadge();
     try {
       const c = await api("/api/search/cache");
-      if (c.cache && Array.isArray(c.cache.results) && c.cache.results.length) {
+      if (c.ok && c.cache && Array.isArray(c.cache.results) && c.cache.results.length) {
         setSearchResults(c.cache.results);
         renderSearchResults();
       }
     } catch (_) {}
     try {
       const st = await api("/api/search-status");
-      if (st.task && st.task.status === "running") {
+      if (st.ok && st.task && st.task.status === "running") {
         setSearchResults(st.task.results || searchResults);
         renderSearchResults();
         $("#stopSearchBtn").style.display = "inline-block";

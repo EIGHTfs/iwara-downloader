@@ -1,5 +1,6 @@
 import { api } from "../shared/src/api.ts";
 import { $ } from "../shared/src/utils.ts";
+import { BRAND } from "../product/brand.ts";
 
 export function formatIwaraRemain(r) {
   if (!r || r.remainingDays == null) return "";
@@ -59,21 +60,21 @@ export function updateIwaraUserBadge(r) {
     el.className = "sub header-stack " + cls;
   };
   if (!r || !r.cookieSet) {
-    setStack("未配置凭证", "", "iwara-user-err");
+    setStack("未配置凭证", "", `${BRAND.prefix}-user-err`);
     el.title = "设置页粘贴 Cookie / Token";
     return;
   }
   const name = r.username || r.user || "";
   const remain = formatIwaraRemain(r);
   if (r.warnLevel === "expired") {
-    setStack("❌ 已过期", remain, "iwara-user-err");
+    setStack("❌ 已过期", remain, `${BRAND.prefix}-user-err`);
   } else if (!r.loggedIn) {
     const short = r.cfChallenge ? "Cookie 需更新" : (r.error || "未登录");
-    setStack("❌ " + short, "", "iwara-user-err");
+    setStack("❌ " + short, "", `${BRAND.prefix}-user-err`);
   } else if (r.warnLevel === "warn") {
-    setStack("⚠️ " + (name || "已登录"), remain, "iwara-user-warn");
+    setStack("⚠️ " + (name || "已登录"), remain, `${BRAND.prefix}-user-warn`);
   } else {
-    setStack("👤 " + (name || "已登录"), remain, "iwara-user-ok");
+    setStack("👤 " + (name || "已登录"), remain, `${BRAND.prefix}-user-ok`);
   }
   el.title = formatIwaraLoginBlock(r);
 }

@@ -21,6 +21,9 @@ var IwaraWeb = (() => {
     if (t) o.headers = Object.assign({}, o.headers || {}, { Authorization: "Bearer " + t });
     return o;
   }
+  function okBody(r) {
+    return r;
+  }
   async function api(path, method = "GET", body) {
     const opts = { method, headers: {}, credentials: "same-origin" };
     if (body !== void 0) {
@@ -224,14 +227,14 @@ var IwaraWeb = (() => {
     };
     try {
       const st = await api("/api/status");
-      if (st.needsSetup) {
+      if (st.ok && st.needsSetup) {
         const w = $("#noPwdWarn");
         if (w) w.style.display = "block";
         const lb = $("#logoutBtn");
         if (lb) lb.style.display = "none";
-      } else if (st.needsAuth) {
+      } else if (st.ok && st.needsAuth) {
         const s = await api("/api/settings");
-        if (!s.ok) {
+        if (s.ok !== true) {
           location.href = "/login.html";
           return ctx;
         }
@@ -250,6 +253,14 @@ var IwaraWeb = (() => {
     if (manifest2.afterInit) await manifest2.afterInit(ctx);
     return ctx;
   }
+
+  // web/product/brand.ts
+  var PREFIX = "iwara";
+  var BRAND = {
+    prefix: PREFIX,
+    title: "iwara 下载器",
+    themeKey: `${PREFIX}-theme`
+  };
 
   // web/src/state.ts
   var followingLoaded = false;
@@ -567,7 +578,7 @@ var IwaraWeb = (() => {
           endDate,
           contentFilter
         });
-        if (!r.ok) throw new Error(r.error || "启动失败");
+        if (r.ok !== true) throw new Error(r.error || "启动失败");
         setStatus($("#searchStatus"), "搜索中…（后台运行，可切换标签）");
         $("#stopSearchBtn").style.display = "inline-block";
         startSearchPoll();
@@ -602,7 +613,7 @@ var IwaraWeb = (() => {
         const blob = await r.blob();
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "iwara-search-records-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".jsonl";
+        a.download = BRAND.prefix + "-search-records-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".jsonl";
         a.click();
         URL.revokeObjectURL(a.href);
         setStatus($("#searchStatus"), "已导出搜索记录 JSONL", "ok");
@@ -627,7 +638,7 @@ var IwaraWeb = (() => {
         const r = await api("/api/search/import", "POST", { json: text });
         if (!r.ok) throw new Error(r.error || "导入失败");
         const c = await api("/api/search/cache");
-        if (c.cache && c.cache.results) {
+        if (c.ok && c.cache && c.cache.results) {
           setSearchResults(c.cache.results);
           renderSearchResults();
         }
@@ -660,7 +671,7 @@ var IwaraWeb = (() => {
     $("#saveSearchBtn").addEventListener("click", async () => {
       try {
         const r = await api("/api/search/save", "POST", { results: searchResults });
-        if (!r.ok) throw new Error(r.error || "保存失败");
+        if (r.ok !== true) throw new Error(r.error || "保存失败");
         setStatus($("#searchStatus"), "已保存 " + r.total + " 条到 search_cache.json", "ok");
       } catch (e) {
         setStatus($("#searchStatus"), "保存失败: " + e.message, "err");
@@ -687,7 +698,7 @@ var IwaraWeb = (() => {
     }
     try {
       const r = await api("/api/download", "POST", { items: payload });
-      if (!r.ok) throw new Error(r.error || "启动失败");
+      if (r.ok !== true) throw new Error(r.error || "启动失败");
       showFeedback("已加入下载（" + payload.length + "）", "ok");
       switchTab("progress");
     } catch (e) {
@@ -703,6 +714,10 @@ var IwaraWeb = (() => {
       try {
         const metaP = refreshLikedMeta();
         const r = await api("/api/search-status");
+        if (r.ok !== true) {
+          await metaP;
+          return;
+        }
         const t = r.task;
         const meta = await metaP;
         const newResults = t.results || [];
@@ -940,21 +955,21 @@ var IwaraWeb = (() => {
       el.className = "sub header-stack " + cls;
     };
     if (!r || !r.cookieSet) {
-      setStack("未配置凭证", "", "iwara-user-err");
+      setStack("未配置凭证", "", `${BRAND.prefix}-user-err`);
       el.title = "设置页粘贴 Cookie / Token";
       return;
     }
     const name = r.username || r.user || "";
     const remain = formatIwaraRemain(r);
     if (r.warnLevel === "expired") {
-      setStack("❌ 已过期", remain, "iwara-user-err");
+      setStack("❌ 已过期", remain, `${BRAND.prefix}-user-err`);
     } else if (!r.loggedIn) {
       const short = r.cfChallenge ? "Cookie 需更新" : r.error || "未登录";
-      setStack("❌ " + short, "", "iwara-user-err");
+      setStack("❌ " + short, "", `${BRAND.prefix}-user-err`);
     } else if (r.warnLevel === "warn") {
-      setStack("⚠️ " + (name || "已登录"), remain, "iwara-user-warn");
+      setStack("⚠️ " + (name || "已登录"), remain, `${BRAND.prefix}-user-warn`);
     } else {
-      setStack("👤 " + (name || "已登录"), remain, "iwara-user-ok");
+      setStack("👤 " + (name || "已登录"), remain, `${BRAND.prefix}-user-ok`);
     }
     el.title = formatIwaraLoginBlock(r);
   }
@@ -1149,7 +1164,7 @@ var IwaraWeb = (() => {
             return;
           }
           const r = await api("/api/settings", "POST", body);
-          if (!r.ok) throw new Error(r.error || "保存失败");
+          if (r.ok !== true) throw new Error(r.error || "保存失败");
           if (st) setStatus(st, "已保存", "ok");
           showToast("✅ 已保存设置", "ok");
           if (onOk) onOk(r);
@@ -1190,7 +1205,7 @@ var IwaraWeb = (() => {
       try {
         const oldPwd = $("#oldPwd").value;
         const r = await api("/api/change-password", "POST", { password: pwd, oldPassword: oldPwd });
-        if (!r.ok) throw new Error(r.error || "失败");
+        if (r.ok !== true) throw new Error(r.error || "失败");
         setStatus($("#pwdStatus"), "已修改", "ok");
         $("#newPwd").value = "";
         $("#oldPwd").value = "";
@@ -1204,7 +1219,7 @@ var IwaraWeb = (() => {
       const el = $("#loginStatus");
       el.textContent = "检测中…";
       try {
-        const r = await api("/api/account-check");
+        const r = okBody(await api("/api/account-check"));
         updateIwaraUserBadge(r);
         el.textContent = formatIwaraLoginBlock(r);
         el.className = "login-detect " + (r.warnLevel === "expired" || !r.loggedIn || !r.cookieSet ? "err" : r.warnLevel === "warn" ? "warn" : "ok");
@@ -1232,10 +1247,10 @@ var IwaraWeb = (() => {
         const blob = await r.blob();
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "iwara-index-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".jsonl";
+        a.download = BRAND.prefix + "-index-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".jsonl";
         a.click();
         URL.revokeObjectURL(a.href);
-        setStatus(st, "已导出 iwara-index.jsonl", "ok");
+        setStatus(st, "已导出 " + BRAND.prefix + "-index.jsonl", "ok");
       } catch (e) {
         setStatus(st, "导出失败: " + (e && e.message || e), "err");
       }
@@ -1251,7 +1266,7 @@ var IwaraWeb = (() => {
       try {
         const text = await file.text();
         const r = await api("/api/index/import", "POST", { json: text });
-        if (!r.ok) throw new Error(r.error || "导入失败");
+        if (r.ok !== true) throw new Error(r.error || "导入失败");
         setStatus(st, "导入完成：新增 " + r.added + "，更新 " + r.updated + "，合计 " + r.count, "ok");
       } catch (e) {
         setStatus(st, "导入失败: " + (e && e.message || e), "err");
@@ -1264,7 +1279,7 @@ var IwaraWeb = (() => {
       setStatus(st, "正在扫描下载目录…");
       try {
         const r = await api("/api/index/scan", "POST", {});
-        if (!r.ok) throw new Error(r.error || "扫描失败");
+        if (r.ok !== true) throw new Error(r.error || "扫描失败");
         setStatus(st, "扫描完成：读 " + r.filesRead + " 个 json，用 " + r.filesUsed + " 个；新增 " + r.added + "，更新 " + r.updated + "，合计 " + r.count, "ok");
       } catch (e) {
         setStatus(st, "扫描失败: " + (e && e.message || e), "err");
@@ -1337,7 +1352,7 @@ var IwaraWeb = (() => {
         const blob = await r.blob();
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "iwara-userdata-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".zip";
+        a.download = BRAND.prefix + "-userdata-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".zip";
         a.click();
         URL.revokeObjectURL(a.href);
         setStatus(st, "已导出用户数据 zip（含全部清单文件）", "ok");
@@ -1362,12 +1377,12 @@ var IwaraWeb = (() => {
         });
         if (!b64) throw new Error("读取文件失败");
         const r = await api("/api/data/import", "POST", { data: b64 });
-        if (!r.ok) throw new Error(r.error || "导入失败");
+        if (r.ok !== true) throw new Error(r.error || "导入失败");
         const login = r.login || {};
         if (login.loggedIn) {
           setStatus(st, "导入完成：恢复 " + r.restored.length + " 个文件。Iwara 已登录 " + (login.username || login.user || "") + (login.remainingDays != null ? "，剩 " + Math.floor(login.remainingDays) + " 天" : ""), "ok");
         } else {
-          setStatus(st, "导入完成：恢复 " + r.restored.length + " 个文件。Iwara 登录失败：" + (login.error || "未知") + "。" + (r.note || ""), login.error ? "err" : "ok");
+          setStatus(st, "导入完成：恢复 " + r.restored.length + " 个文件。Iwara 登录失败：" + (login.error || "未知") + "。", login.error ? "err" : "ok");
         }
         refreshIwaraBadge();
       } catch (e) {
@@ -1406,7 +1421,7 @@ var IwaraWeb = (() => {
       try {
         const items = ids.map((id) => ({ id }));
         const r = await api("/api/download", "POST", { items });
-        if (!r.ok) throw new Error(r.error || "启动失败");
+        if (r.ok !== true) throw new Error(r.error || "启动失败");
         setStatus($("#batchStatus"), "已启动后台下载（" + ids.length + " 个），进度见「下载进度」", "ok");
         switchTab("progress");
       } catch (e) {
@@ -1422,6 +1437,7 @@ var IwaraWeb = (() => {
   async function refreshTask() {
     try {
       const t = await api("/api/task");
+      if (t.ok !== true) return;
       renderTask(t.task);
     } catch (_) {
     }
@@ -1494,6 +1510,7 @@ var IwaraWeb = (() => {
       inFlight = true;
       try {
         const r = await api("/api/task");
+        if (r.ok !== true) return;
         renderTask(r.task);
         if (searchResults.length) {
           const meta = await refreshLikedMeta();
@@ -1952,7 +1969,7 @@ var IwaraWeb = (() => {
   var html10 = `
 <div class="card">
       <h2>视频索引</h2>
-      <p class="hint">总表 <code>iwara-index.json</code>：以视频 id 为键，只存作者名/用户名、标题、fileId、时长、tags、上传日。不算 hash。下载目录本机可写则写到那里；Aria2 远程路径写不了时写到服务数据目录。可导入别人 dump，或扫描下载目录 json。</p>
+      <p class="hint">总表 <code>${BRAND.prefix}-index.json</code>：以视频 id 为键，只存作者名/用户名、标题、fileId、时长、tags、上传日。不算 hash。下载目录本机可写则写到那里；Aria2 远程路径写不了时写到服务数据目录。可导入别人 dump，或扫描下载目录 json。</p>
       <div class="row">
         <button class="primary" id="exportIndexBtn" type="button">⬇ 导出索引</button>
         <button class="ghost" id="importIndexBtn" type="button">⬆ 导入索引</button>
@@ -1985,7 +2002,7 @@ var IwaraWeb = (() => {
   // web/product/manifest.ts
   var manifest = {
     id: "iwara",
-    brand: { prefix: "iwara", title: "iwara 下载器", themeKey: "iwara-theme" },
+    brand: BRAND,
     tabs: [
       { id: "download", label: "⬇ 下载", html, mount },
       { id: "progress", label: "📊 下载进度", html: html2, mount: mount2 },
@@ -2021,7 +2038,7 @@ var IwaraWeb = (() => {
       refreshIwaraBadge();
       try {
         const c = await api("/api/search/cache");
-        if (c.cache && Array.isArray(c.cache.results) && c.cache.results.length) {
+        if (c.ok && c.cache && Array.isArray(c.cache.results) && c.cache.results.length) {
           setSearchResults(c.cache.results);
           renderSearchResults();
         }
@@ -2029,7 +2046,7 @@ var IwaraWeb = (() => {
       }
       try {
         const st = await api("/api/search-status");
-        if (st.task && st.task.status === "running") {
+        if (st.ok && st.task && st.task.status === "running") {
           setSearchResults(st.task.results || searchResults);
           renderSearchResults();
           $("#stopSearchBtn").style.display = "inline-block";

@@ -1027,4 +1027,146 @@ export type ApiPostAutoUpdateRestartResponse = {
   message: string;
 };
 
-// 以上：$defs 39 个 + 端点 200 响应 50 个
+// ─── 路由表（供 web 端 api() 泛型收窄；非 JSON 响应端点不入表） ───
+export interface ApiRoutes {
+  "/api/login": {
+    POST: ApiPostLoginResponse;
+  };
+  "/api/logout": {
+    POST: ApiPostLogoutResponse;
+  };
+  "/api/status": {
+    GET: ApiGetStatusResponse;
+  };
+  "/api/video-state": {
+    GET: ApiGetVideoStateResponse;
+  };
+  "/api/index": {
+    GET: ApiGetIndexResponse;
+  };
+  "/api/play-info": {
+    GET: ApiGetPlayInfoResponse;
+  };
+  "/api/change-password": {
+    POST: ApiPostChangePasswordResponse;
+  };
+  "/api/token": {
+    POST: ApiPostTokenResponse;
+  };
+  "/api/aria2-device": {
+    GET: ApiGetAria2DeviceResponse;
+  };
+  "/api/settings": {
+    GET: ApiGetSettingsResponse;
+    POST: ApiPostSettingsResponse;
+  };
+  "/api/account-check": {
+    GET: ApiGetAccountCheckResponse;
+  };
+  "/api/cred": {
+    GET: ApiGetCredResponse;
+  };
+  "/api/following": {
+    GET: ApiGetFollowingResponse;
+  };
+  "/api/videos": {
+    GET: ApiGetVideosResponse;
+  };
+  "/api/video-info": {
+    GET: ApiGetVideoInfoResponse;
+  };
+  "/api/liked-state": {
+    GET: ApiGetLikedStateResponse;
+  };
+  "/api/like": {
+    POST: ApiPostLikeResponse;
+    DELETE: ApiDeleteLikeResponse;
+  };
+  "/api/follow": {
+    POST: ApiPostFollowResponse;
+    DELETE: ApiDeleteFollowResponse;
+  };
+  "/api/search": {
+    POST: ApiPostSearchResponse;
+  };
+  "/api/search-status": {
+    GET: ApiGetSearchStatusResponse;
+  };
+  "/api/search/stop": {
+    POST: ApiPostSearchStopResponse;
+  };
+  "/api/search/cache": {
+    GET: ApiGetSearchCacheResponse;
+  };
+  "/api/search/clear": {
+    POST: ApiPostSearchClearResponse;
+  };
+  "/api/search/import": {
+    POST: ApiPostSearchImportResponse;
+  };
+  "/api/search/save": {
+    POST: ApiPostSearchSaveResponse;
+  };
+  "/api/data/import": {
+    POST: ApiPostDataImportResponse;
+  };
+  "/api/index/import": {
+    POST: ApiPostIndexImportResponse;
+  };
+  "/api/index/scan": {
+    POST: ApiPostIndexScanResponse;
+  };
+  "/api/browse": {
+    GET: ApiGetBrowseResponse;
+  };
+  "/api/task": {
+    GET: ApiGetTaskResponse;
+  };
+  "/api/download": {
+    POST: ApiPostDownloadResponse;
+  };
+  "/api/receive": {
+    POST: ApiPostReceiveResponse;
+  };
+  "/api/task/pause": {
+    POST: ApiPostTaskPauseResponse;
+  };
+  "/api/task/resume": {
+    POST: ApiPostTaskResumeResponse;
+  };
+  "/api/task/stop": {
+    POST: ApiPostTaskStopResponse;
+  };
+  "/api/task/retry": {
+    POST: ApiPostTaskRetryResponse;
+  };
+  "/api/task/remove-completed": {
+    POST: ApiPostTaskRemoveCompletedResponse;
+  };
+  "/api/task/clear-failed": {
+    POST: ApiPostTaskClearFailedResponse;
+  };
+  "/api/task/remove-item": {
+    POST: ApiPostTaskRemoveItemResponse;
+  };
+  "/api/rename-files": {
+    POST: ApiPostRenameFilesResponse;
+  };
+  "/api/auto-update/status": {
+    GET: ApiGetAutoUpdateStatusResponse;
+  };
+  "/api/auto-update/config": {
+    POST: ApiPostAutoUpdateConfigResponse;
+  };
+  "/api/auto-update/check": {
+    POST: ApiPostAutoUpdateCheckResponse;
+  };
+  "/api/auto-update/apply": {
+    POST: ApiPostAutoUpdateApplyResponse;
+  };
+  "/api/auto-update/restart": {
+    POST: ApiPostAutoUpdateRestartResponse;
+  };
+}
+
+// 以上：$defs 39 个 + 端点 200 响应 50 个 + 路由 45 条

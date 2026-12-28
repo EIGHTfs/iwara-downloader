@@ -46,7 +46,7 @@ function isWhitelisted(pathname, whitelist) {
   return false;
 }
 
-async function serveStaticFile(res, publicDir, pathname, mime, transformHtml) {
+async function serveStaticFile(res, publicDir, pathname, mime) {
   let filePath = path.join(publicDir, pathname);
   if (pathname.endsWith("/")) filePath = path.join(filePath, "index.html");
   if (!filePath.startsWith(publicDir)) return false;
@@ -56,12 +56,10 @@ async function serveStaticFile(res, publicDir, pathname, mime, transformHtml) {
     if (!(await fsp.stat(filePath)).isFile()) return false;
     const ext = path.extname(filePath).toLowerCase();
     let content = await fsp.readFile(filePath);
-    // HTML 二次处理钩子（资源版本注入等），返回字符串或 Buffer
-    if (ext === ".html" && typeof transformHtml === "function") {
-      const out = transformHtml(content.toString("utf8"), pathname);
-      if (out != null) content = Buffer.from(out);
-    }
-    const cacheControl = ext === ".html" ? "no-cache" : "public, max-age=" + CACHE_MAX_AGE;
+    // HTML / JS / CSS 一律 no-cache：页面与脚本改了立即生效，不依赖给 URL 拼 ?v=mtime 的版本号
+    const cacheControl = (ext === ".html" || ext === ".js" || ext === ".css")
+      ? "no-cache, no-store, must-revalidate"
+      : "public, max-age=" + CACHE_MAX_AGE;
     res.writeHead(200, {
       "Content-Type": mime[ext] || "application/octet-stream",
       "Content-Length": content.length,
@@ -125,7 +123,6 @@ async function dispatchRoutes(req, res, url, pathname, routes, ctx) {
  * @param {string}   [opts.loginPath]    - 登录页路径；传空串表示本服务没有独立登录页
  *                                         （登录走页面内弹窗），未登录的页面请求返回 401 JSON
  * @param {object}   [opts.extraMime]    - 额外 MIME
- * @param {function} [opts.transformHtml]- HTML 二次处理 (html, pathname) => string
  * @param {function} [opts.needsSetup]   - 返回 true 时未配置密码：页面请求重定向到
  *                                         opts.setupPath（默认 /setup.html）
  * @param {string}   [opts.setupPath]    - 首次设置页路径
@@ -176,7 +173,7 @@ function createServer(opts) {
   const {
     config, auth, publicDir, routes = [],
     publicRoutes = [], loginPath = "/login.html", extraMime = {},
-    transformHtml, needsSetup, setupPath = "/setup.html",
+    needsSetup, setupPath = "/setup.html",
     guestPages = false,   // true=页面不设登录门（游客可读），API 仍按 publicRoutes 把关
     port: portOpt, onReady,
   } = opts;
@@ -189,7 +186,7 @@ function createServer(opts) {
     // 未设置密码：页面请求先导向首次设置页（先于鉴权门，否则会被重定向到登录页死循环）
     if (typeof needsSetup === "function" && needsSetup() && !pathname.startsWith("/api/")) {
       if (pathname === "/" || pathname === "/index.html" || pathname === setupPath) {
-        if (await serveStaticFile(res, publicDir, setupPath, mime, transformHtml)) return;
+        if (await serveStaticFile(res, publicDir, setupPath, mime)) return;
       }
     }
 
@@ -197,7 +194,7 @@ function createServer(opts) {
 
     const ctx = { cfg: config, auth, sendJson };
     if (await dispatchRoutes(req, res, url, pathname, routes, ctx)) return;
-    if (await serveStaticFile(res, publicDir, pathname, mime, transformHtml)) return;
+    if (await serveStaticFile(res, publicDir, pathname, mime)) return;
 
     sendJson(res, { error: "未找到" }, 404);
   }

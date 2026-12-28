@@ -92,7 +92,8 @@ function initTheme() {
       var next = night ? "day" : "night";
       if (next === "night") document.documentElement.setAttribute("data-theme", "night");
       else document.documentElement.removeAttribute("data-theme");
-      try { localStorage.setItem("gbmd-theme", next); } catch (_) {}
+      // 主题键与 theme-init 同源：读 <html data-theme-key>（此前误写成 gbmd-theme，刷新后不生效）
+      try { var themeKey = document.documentElement.getAttribute("data-theme-key"); if (themeKey) localStorage.setItem(themeKey, next); } catch (_) {}
       applyThemeBtn();
       if (window.__art) window.__art.theme = themeColor();
     };

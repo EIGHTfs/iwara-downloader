@@ -5,6 +5,9 @@
 // 加载顺序：play-list.js 先于 play-app.js 加载；函数体运行时才引用上述全局，无顺序问题。
 "use strict";
 
+// 品牌前缀由页面声明（<html data-brand-prefix>）；localStorage 键用它拼，不在脚本里写死品牌名
+var BRAND_PREFIX = document.documentElement.getAttribute("data-brand-prefix") || "";
+
 // 播放列表工具：排序维度（time=时间 / name=名称，互斥）+ 排序方向（desc=倒序 / asc=正序）
 //   + 自动连播开关 + 分组折叠状态
 var sortMode = "time";
@@ -35,18 +38,18 @@ function sortedVideos() {
 // 排序维度/方向/连播开关状态持久化
 function loadPlayPrefs() {
   try {
-    var s = localStorage.getItem("iwara-play-sort");
+    var s = localStorage.getItem(BRAND_PREFIX + "-play-sort");
     if (s === "name" || s === "time") sortMode = s;
-    var d = localStorage.getItem("iwara-play-sortdir");
+    var d = localStorage.getItem(BRAND_PREFIX + "-play-sortdir");
     if (d === "asc" || d === "desc") sortDir = d;
-    autoNext = localStorage.getItem("iwara-play-autonext") !== "0";
+    autoNext = localStorage.getItem(BRAND_PREFIX + "-play-autonext") !== "0";
   } catch (_) {}
 }
 function savePlayPrefs() {
   try {
-    localStorage.setItem("iwara-play-sort", sortMode);
-    localStorage.setItem("iwara-play-sortdir", sortDir);
-    localStorage.setItem("iwara-play-autonext", autoNext ? "1" : "0");
+    localStorage.setItem(BRAND_PREFIX + "-play-sort", sortMode);
+    localStorage.setItem(BRAND_PREFIX + "-play-sortdir", sortDir);
+    localStorage.setItem(BRAND_PREFIX + "-play-autonext", autoNext ? "1" : "0");
   } catch (_) {}
 }
 

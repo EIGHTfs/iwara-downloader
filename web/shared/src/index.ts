@@ -17,14 +17,14 @@ export async function boot(manifest: ProductManifest): Promise<KernelContext> {
   // 1) 状态检查：未设密码 → 顶部警告（不强制跳转）；已设密码但未登录 → 去登录页
   try {
     const st = await api("/api/status");
-    if (st.needsSetup) {
+    if (st.ok && st.needsSetup) {
       const w = $("#noPwdWarn");
       if (w) w.style.display = "block";
       const lb = $("#logoutBtn");
       if (lb) lb.style.display = "none";
-    } else if (st.needsAuth) {
+    } else if (st.ok && st.needsAuth) {
       const s = await api("/api/settings");
-      if (!s.ok) { location.href = "/login.html"; return ctx; }
+      if (s.ok !== true) { location.href = "/login.html"; return ctx; }
     }
   } catch (_) {}
 

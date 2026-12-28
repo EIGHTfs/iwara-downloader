@@ -211,7 +211,33 @@ function generate() {
     count += 1;
   }
 
-  lines.push(`// 以上：$defs ${Object.keys(DEFS).length} 个 + 端点 200 响应 ${count} 个`);
+  // ─── 路由表：path → method → 200 响应类型 ───
+  // 用途：web 端 api() 的泛型重载按 (path, method) 自动收窄返回类型，
+  // 前端调用点不再全是 any（api-types 因此真正「接地」）。
+  // 非 JSON 响应（ndjson / binary / text / empty）不进表：它们由调用方自行读流，
+  // 不属于 api() 的 JSON 返回语义。
+  lines.push('// ─── 路由表（供 web 端 api() 泛型收窄；非 JSON 响应端点不入表） ───');
+  lines.push('export interface ApiRoutes {');
+  const routesByPath = new Map();
+  for (const [key, ep] of Object.entries(contract.endpoints || {})) {
+    const resp = ep.responses && ep.responses['200'];
+    if (!resp) continue;
+    if (resp.type === 'ndjson' || resp.type === 'binary' || resp.type === 'text' || resp.type === 'empty') continue;
+    const space = key.indexOf(' ');
+    const method = key.slice(0, space);
+    const p = key.slice(space + 1);
+    if (!routesByPath.has(p)) routesByPath.set(p, []);
+    routesByPath.get(p).push(`    ${method}: ${endpointTypeName(key)};`);
+  }
+  for (const [p, methods] of routesByPath) {
+    lines.push(`  ${JSON.stringify(p)}: {`);
+    lines.push(...methods);
+    lines.push('  };');
+  }
+  lines.push('}');
+  lines.push('');
+
+  lines.push(`// 以上：$defs ${Object.keys(DEFS).length} 个 + 端点 200 响应 ${count} 个 + 路由 ${routesByPath.size} 条`);
   lines.push('');
   return lines.join('\n');
 }

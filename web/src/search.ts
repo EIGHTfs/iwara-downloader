@@ -5,6 +5,7 @@ import { likedMeta } from "./state.ts";
 import { switchTab } from "../shared/src/tabs.ts";
 import { $, esc, setStatus } from "../shared/src/utils.ts";
 import { showFeedback } from "./utils.ts";
+import { BRAND } from "../product/brand.ts";
 
 export function videoId(v) {
   return String((v && (v.id || v.modId)) || "");
@@ -107,7 +108,7 @@ export function bindDateSearch() {
       const r = await api("/api/search", "POST", {
         startDate, endDate, contentFilter
       });
-      if (!r.ok) throw new Error(r.error || "启动失败");
+      if (r.ok !== true) throw new Error(r.error || "启动失败");
       setStatus($("#searchStatus"), "搜索中…（后台运行，可切换标签）");
       $("#stopSearchBtn").style.display = "inline-block";
       startSearchPoll();
@@ -146,7 +147,7 @@ export function bindSearchExportImport() {
       const blob = await r.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "iwara-search-records-" + new Date().toISOString().slice(0, 10) + ".jsonl";
+      a.download = BRAND.prefix + "-search-records-" + new Date().toISOString().slice(0, 10) + ".jsonl";
       a.click();
       URL.revokeObjectURL(a.href);
       setStatus($("#searchStatus"), "已导出搜索记录 JSONL", "ok");
@@ -168,7 +169,7 @@ export function bindSearchExportImport() {
       const r = await api("/api/search/import", "POST", { json: text });
       if (!r.ok) throw new Error(r.error || "导入失败");
       const c = await api("/api/search/cache");
-      if (c.cache && c.cache.results) { setSearchResults(c.cache.results); renderSearchResults(); }
+      if (c.ok && c.cache && c.cache.results) { setSearchResults(c.cache.results); renderSearchResults(); }
       setStatus($("#searchStatus"), "导入完成：新增 " + r.added + " 条，覆盖 " + r.replaced + " 条，当前共 " + r.total + " 条", "ok");
     } catch (e) {
       setStatus($("#searchStatus"), "导入失败: " + e.message, "err");
@@ -205,7 +206,7 @@ export function bindSearchSave() {
   $("#saveSearchBtn").addEventListener("click", async () => {
     try {
       const r = await api("/api/search/save", "POST", { results: searchResults });
-      if (!r.ok) throw new Error(r.error || "保存失败");
+      if (r.ok !== true) throw new Error(r.error || "保存失败");
       setStatus($("#searchStatus"), "已保存 " + r.total + " 条到 search_cache.json", "ok");
     } catch (e) {
       setStatus($("#searchStatus"), "保存失败: " + e.message, "err");
@@ -232,7 +233,7 @@ export async function downloadFromList(listSel, items) {
   if (!payload.length) { showFeedback("作者结果不能直接下载，请改搜视频", "err"); return; }
   try {
     const r = await api("/api/download", "POST", { items: payload });
-    if (!r.ok) throw new Error(r.error || "启动失败");
+    if (r.ok !== true) throw new Error(r.error || "启动失败");
     showFeedback("已加入下载（" + payload.length + "）", "ok");
     switchTab("progress");
   } catch (e) {
@@ -250,6 +251,7 @@ export function startSearchPoll() {
       // 1) 拉 liked-state 拿 mtime（含最新 liked/followed 集合供播放页等场景）
       const metaP = refreshLikedMeta();
       const r = await api("/api/search-status");
+      if (r.ok !== true) { await metaP; return; }   // 失败响应无 task，按原逻辑（t 为空就抛错被吞）直接收尾
       const t = r.task;
       const meta = await metaP;
       // 2) 结构变化（条数/分页加载）→ 整表渲染；仅 liked/following 状态变化（mtime 变）→ 局部刷 badge

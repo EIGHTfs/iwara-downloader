@@ -1,4 +1,10 @@
 // 内核：API 客户端（产品无关）—— 同源 cookie + Bearer 兜底；401 跳登录页。
+// 返回类型来自契约生成的 ApiRoutes（shared/api-types.d.ts）：
+//   api("/api/settings")            → ApiGetSettingsResponse | ApiFailure
+//   api("/api/settings", "POST", b) → ApiPostSettingsResponse | ApiFailure
+// 路径是拼接出来的（含查询串/动态 id）时推不出路由 → 退回 any（保持旧行为）。
+import type { ApiRoutes } from "../../../shared/api-types.d.ts";
+
 export const AUTH_TOKEN_KEY = "auth-token";
 
 export function readAuthToken() {
@@ -17,6 +23,38 @@ export function withAuth(opts) {
   return o;
 }
 
+/** 非 200 的失败响应：服务端统一 { ok:false, error }（个别端点另带 hasSess / hint 等，按需自行收窄） */
+export type ApiFailure = {
+  ok: false;
+  error: string;
+};
+
+/** 失败响应里的 error 文案（拿不到就退回 fallback）—— 供「if (r.ok) 成功 / else 失败」的 else 分支用 */
+export function errorText(r: unknown, fallback: string): string {
+  const e = (r as { error?: unknown } | null | undefined)?.error;
+  return typeof e === "string" && e ? e : fallback;
+}
+
+/** 「200 里 ok 也可能是 false」的端点（契约里 ok 就是 boolean，如 /api/account-check）：
+ *  服务端把状态全放响应体里，没有单独的失败形态 → 直接按响应类型读字段。 */
+export function okBody<T extends { ok: boolean }>(r: T | ApiFailure): T {
+  return r as T;
+}
+
+/** 契约里没有 GET 的路径（如 /api/login 只有 POST）→ 只可能是失败响应 */
+type ApiGetResult<P extends keyof ApiRoutes> = ApiRoutes[P] extends { GET: infer R } ? R | ApiFailure : ApiFailure;
+
+export async function api<P extends keyof ApiRoutes, M extends keyof ApiRoutes[P]>(
+  path: P,
+  method: M,
+  body?: any
+): Promise<ApiRoutes[P][M] | ApiFailure>;
+export async function api<P extends keyof ApiRoutes>(
+  path: P,
+  method?: undefined,
+  body?: any
+): Promise<ApiGetResult<P>>;
+export async function api(path: string, method?: string, body?: any): Promise<any>;
 export async function api(path: string, method = "GET", body?: any): Promise<any> {
   const opts: any = { method, headers: {}, credentials: "same-origin" };
   if (body !== undefined) {

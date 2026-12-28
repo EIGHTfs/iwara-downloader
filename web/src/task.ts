@@ -15,7 +15,7 @@ export function bindBatch() {
     try {
       const items = ids.map((id) => ({ id }));
       const r = await api("/api/download", "POST", { items });
-      if (!r.ok) throw new Error(r.error || "启动失败");
+      if (r.ok !== true) throw new Error(r.error || "启动失败");
       setStatus($("#batchStatus"), "已启动后台下载（" + ids.length + " 个），进度见「下载进度」", "ok");
       switchTab("progress");
     } catch (e) {
@@ -34,6 +34,7 @@ export function bindBatch() {
 export async function refreshTask() {
   try {
     const t = await api("/api/task");
+    if (t.ok !== true) return;
     renderTask(t.task);
   } catch (_) {}
 }
@@ -114,6 +115,7 @@ export function startTaskPoll() {
     inFlight = true;
     try {
       const r = await api("/api/task");
+      if (r.ok !== true) return;
       renderTask(r.task);
       // 下载完成自动收藏后，liked_state mtime 变化 → 搜索列表已赞 badge 局部刷新（不整表重建）
       if (searchResults.length) {

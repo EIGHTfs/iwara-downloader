@@ -1,4 +1,4 @@
-import { api } from "../shared/src/api.ts";
+import { api, okBody } from "../shared/src/api.ts";
 import { formatIwaraLoginBlock, refreshIwaraBadge, updateIwaraUserBadge } from "./iwara-login.ts";
 import { loadFollowingUsers } from "./liked.ts";
 import { kwType } from "./search.ts";
@@ -6,6 +6,7 @@ import { setSettings, settings } from "../shared/src/state.ts";
 import { browseTargetInput, setBrowseTargetInput } from "./state.ts";
 import { $, diffArrow, esc, setStatus, showToast } from "../shared/src/utils.ts";
 import { showFeedback } from "./utils.ts";
+import { BRAND } from "../product/brand.ts";
 
 export async function checkAria2Device(pathStr) {
   const badge = $("#aria2SameBadge");
@@ -198,7 +199,7 @@ export function bindSettingsSave() {
           return;
         }
         const r = await api("/api/settings", "POST", body);
-        if (!r.ok) throw new Error(r.error || "保存失败");
+        if (r.ok !== true) throw new Error(r.error || "保存失败");
         if (st) setStatus(st, "已保存", "ok");
         showToast("✅ 已保存设置", "ok");
         if (onOk) onOk(r);
@@ -249,7 +250,7 @@ export function bindSettingsPassword() {
       // 修复「前端漏字段」：iwara 只发 { password } 导致老用户改密被拒。
       const oldPwd = $("#oldPwd").value;
       const r = await api("/api/change-password", "POST", { password: pwd, oldPassword: oldPwd });
-      if (!r.ok) throw new Error(r.error || "失败");
+      if (r.ok !== true) throw new Error(r.error || "失败");
       setStatus($("#pwdStatus"), "已修改", "ok");
       $("#newPwd").value = "";
       $("#oldPwd").value = "";
@@ -266,7 +267,7 @@ export function bindSettingsAccountCheck() {
     const el = $("#loginStatus");
     el.textContent = "检测中…";
     try {
-      const r = await api("/api/account-check");
+      const r = okBody(await api("/api/account-check"));
       updateIwaraUserBadge(r);
       el.textContent = formatIwaraLoginBlock(r);
       el.className = "login-detect " + (r.warnLevel === "expired" || !r.loggedIn || !r.cookieSet ? "err" : (r.warnLevel === "warn" ? "warn" : "ok"));
@@ -291,10 +292,10 @@ export function bindSettingsIndex() {
       const blob = await r.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "iwara-index-" + new Date().toISOString().slice(0, 10) + ".jsonl";
+      a.download = BRAND.prefix + "-index-" + new Date().toISOString().slice(0, 10) + ".jsonl";
       a.click();
       URL.revokeObjectURL(a.href);
-      setStatus(st, "已导出 iwara-index.jsonl", "ok");
+      setStatus(st, "已导出 " + BRAND.prefix + "-index.jsonl", "ok");
     } catch (e) {
       setStatus(st, "导出失败: " + (e && e.message || e), "err");
     }
@@ -309,7 +310,7 @@ export function bindSettingsIndex() {
       const text = await file.text();
       // 索引导出就是 JSONL：原文直接发过去由服务端按 JSONL 解析（不在这里 JSON.parse —— JSONL 整体不是合法 JSON）
       const r = await api("/api/index/import", "POST", { json: text });
-      if (!r.ok) throw new Error(r.error || "导入失败");
+      if (r.ok !== true) throw new Error(r.error || "导入失败");
       setStatus(st, "导入完成：新增 " + r.added + "，更新 " + r.updated + "，合计 " + r.count, "ok");
     } catch (e) {
       setStatus(st, "导入失败: " + (e && e.message || e), "err");
@@ -322,7 +323,7 @@ export function bindSettingsIndex() {
     setStatus(st, "正在扫描下载目录…");
     try {
       const r = await api("/api/index/scan", "POST", {});
-      if (!r.ok) throw new Error(r.error || "扫描失败");
+      if (r.ok !== true) throw new Error(r.error || "扫描失败");
       setStatus(st, "扫描完成：读 " + r.filesRead + " 个 json，用 " + r.filesUsed + " 个；新增 " + r.added + "，更新 " + r.updated + "，合计 " + r.count, "ok");
     } catch (e) {
       setStatus(st, "扫描失败: " + (e && e.message || e), "err");
@@ -405,7 +406,7 @@ export function bindSettingsData() {
       const blob = await r.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "iwara-userdata-" + new Date().toISOString().slice(0, 10) + ".zip";
+      a.download = BRAND.prefix + "-userdata-" + new Date().toISOString().slice(0, 10) + ".zip";
       a.click();
       URL.revokeObjectURL(a.href);
       setStatus(st, "已导出用户数据 zip（含全部清单文件）", "ok");
@@ -428,12 +429,12 @@ export function bindSettingsData() {
       });
       if (!b64) throw new Error("读取文件失败");
       const r = await api("/api/data/import", "POST", { data: b64 });
-      if (!r.ok) throw new Error(r.error || "导入失败");
-      const login = r.login || {};
+      if (r.ok !== true) throw new Error(r.error || "导入失败");
+      const login: Partial<typeof r.login> = r.login || {};
       if (login.loggedIn) {
         setStatus(st, "导入完成：恢复 " + r.restored.length + " 个文件。Iwara 已登录 " + (login.username || login.user || "") + (login.remainingDays != null ? "，剩 " + Math.floor(login.remainingDays) + " 天" : ""), "ok");
       } else {
-        setStatus(st, "导入完成：恢复 " + r.restored.length + " 个文件。Iwara 登录失败：" + (login.error || "未知") + "。" + (r.note || ""), login.error ? "err" : "ok");
+        setStatus(st, "导入完成：恢复 " + r.restored.length + " 个文件。Iwara 登录失败：" + (login.error || "未知") + "。", login.error ? "err" : "ok");
       }
       refreshIwaraBadge();
     } catch (e) {
