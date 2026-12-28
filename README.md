@@ -33,7 +33,7 @@ npx iwara-downloader --port <端口>
 
 | 项 | 要求 |
 | --- | --- |
-| Node.js | 18+（零 npm 依赖，不建 `package.json`） |
+| Node.js | 20+（运行时依赖仅 fflate，启动脚本自动安装） |
 | 平台 | Linux / macOS；Windows 用 `start-windows.bat` |
 | 网络 | 能访问 iwara.tv（默认 IP 直连 + 精简 UA） |
 | 可选 | aria2（选 `aria2` 下载后端时需要） |
@@ -73,7 +73,7 @@ PID 文件为项目根 `<项目名>.pid`（不入库）；日志超过 10MB 在 
 
 ### 网页界面
 
-四个选项卡：**⬇ 下载 / 📊 进度 / 🔍 搜索 / ⚙ 设置**。
+四个选项卡：**下载 / 进度 / 搜索 / 设置**。
 
 | 选项卡 | 能做什么 |
 | --- | --- |
