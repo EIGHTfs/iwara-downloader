@@ -1,22 +1,80 @@
+/* 手机 / 窄屏（≤899px）：tabs 改底部浮动导航（磨砂透镜）、控件 44px、表单改竖排满宽。
+   顶栏的手机样式在 topbar.css 的 @media (max-width: 899px) 里。 */
+@media (max-width: 899px) {
+  .container { padding: 12px; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .card { padding: 12px; }
 
-/* ================= 手机端适配（≤768px） ================= */
-@media (max-width: 768px) {
-  .container { padding: 12px; }
-  .card { padding: 14px; }
-  header { flex-wrap: wrap; gap: 6px; padding: 10px 14px; }
-  header .sub { display: none; }
-  /* 2026-09-01 顶部两行块：窄屏下徽章/时间/油猴按钮换行展示 */
-  .right { flex-wrap: wrap; gap: 8px; }
-  .tabs { overflow-x: auto; }
-  .tab { flex: 0 0 auto; min-width: 92px; padding: 10px 8px; }
-  button { padding: 10px 14px; }
+  /* 底部浮动导航：同一份 #tabs（role=tablist）。
+     磨砂透镜 = 半透明毛玻璃胶囊底 + 跟随当前项的滑动镜面（::before，由 --active-index 定位）；
+     选中项图标放大到 1.18 倍。--active-index 由 tabs.ts 的 activate() 写入（单位：格数）。 */
+  .tabs {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: var(--z-topbar);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    height: 62px;
+    padding: 5px;
+    background: color-mix(in srgb, var(--card) 74%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    border-radius: 31px;
+    box-shadow: var(--shadow-2);
+    overflow: visible;
+  }
+  .tabs::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 4);
+    height: 50px;
+    border-radius: 25px;
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card) 70%, transparent);
+    transform: translateX(calc(var(--active-index, 0) * 100%));
+    transition: transform var(--dur-base) var(--ease-out);
+    pointer-events: none;
+  }
+  .tab {
+    position: relative;
+    z-index: 1;
+    flex-direction: column;
+    gap: 2px;
+    height: 50px;
+    padding: 0;
+    border-radius: 25px;
+    font-size: 12px;
+    background: transparent;
+  }
+  .tab .ic { width: 22px; height: 22px; transition: transform var(--dur-base) var(--ease-out); }
+  .tab.active { background: transparent; color: var(--primary); font-weight: 600; }
+  .tab.active .ic { transform: scale(1.18); }
+  .tab:hover { background: transparent; }
+
+  button, .btn { min-height: 44px; padding: 0 14px; }
+  input:not([type="checkbox"]):not([type="radio"]), select { min-height: 44px; font-size: 16px; }
+  textarea { font-size: 16px; }
+  .row { gap: 8px; }
+  /* 带输入控件的 label 改竖排：标签在上、控件占满一行 */
+  .row > label:has(input[type="text"], input[type="number"], input[type="date"], input:not([type]), select, textarea) {
+    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
   .item { flex-wrap: wrap; align-items: flex-start; padding: 8px 12px; gap: 4px 8px; }
   .item .icon { width: 20px; line-height: 1.45; }
   .item > span:nth-child(2) { flex-basis: 100%; }
   .item .status-text { flex-basis: 100%; margin-left: 0; text-align: left; padding-left: 28px; }
   .mod-group-head { flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; }
   .mod-group-dir { max-width: 100%; text-align: left; }
-  .grid-map-row { flex-direction: column; align-items: stretch; }
   .result-item { flex-wrap: wrap; }
   .result-item .name { flex-basis: 100%; min-width: 0; word-break: break-word; }
 }

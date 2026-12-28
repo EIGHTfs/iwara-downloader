@@ -5,6 +5,7 @@ import { icon, paintIcons } from "./icons.ts";
 import { bindTabs, mountPanels, renderTabBar } from "./tabs.ts";
 import { bindTheme } from "./theme.ts";
 import { bindLogout } from "./session.ts";
+import { bindTopbarMenu } from "./topbar-menu.ts";
 import { mountSettingsSections } from "./settings-container.ts";
 import { setBrand } from "./state.ts";
 import type { KernelContext, ProductManifest } from "./types.ts";
@@ -42,6 +43,7 @@ export async function boot(manifest: ProductManifest): Promise<KernelContext> {
   bindTabs();
   bindTheme(manifest.brand.themeKey || manifest.brand.prefix + "-theme");
   bindLogout();
+  bindTopbarMenu();
 
   // 3) 声明式挂载：tabs → settings sections → 产品后置初始化
   for (const tab of manifest.tabs) {

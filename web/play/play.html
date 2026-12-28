@@ -9,6 +9,7 @@
 <title>本地播放 · iwara-downloader</title>
 <link rel="stylesheet" href="/shared/styles/themes/day.css">
 <link rel="stylesheet" href="/shared/styles/themes/night.css">
+<link rel="stylesheet" href="/shared/styles/z-index.css">
 <link rel="stylesheet" href="/shared/styles/base.css">
 <link rel="stylesheet" href="/shared/styles/topbar.css">
 <link rel="stylesheet" href="/shared/styles/topbar-badge.css">
@@ -30,16 +31,14 @@
 </head>
 <body class="play-body">
 <!-- ═══ 顶部导航栏（播放页不 sticky） ═══ -->
-<header>
-  <div class="brand-block">
-    <a href="/" style="display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none">
-      <img src="/assets/iwara-logo.png" alt="Iwara" class="brand-logo">
-      <h1 class="brand-title">Iwara<br>Video<br>Downloader</h1>
-    </a>
-  </div>
-  <div class="right">
+<header class="app-bar">
+  <a class="brand-block" href="/" aria-label="Iwara Video Downloader">
+    <img src="/assets/iwara-logo.png" alt="" class="brand-logo app-brand-tile">
+    <span class="brand-title">Iwara Video Downloader</span>
+  </a>
+  <div class="app-bar-right">
     <a class="ghost" href="/">返回进度</a>
-    <button class="ghost" id="themeBtn" type="button" title="切换白天/夜间模式"><span data-icon="moon"></span> 夜间</button>
+    <button class="app-icon-button" id="themeBtn" type="button" title="切换白天/夜间模式" aria-label="切换白天/夜间模式"><span data-icon="moon"></span></button>
   </div>
 </header>
 

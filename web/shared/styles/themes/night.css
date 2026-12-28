@@ -19,10 +19,6 @@
   --on-primary: #1a1a1a; /* 黄底深字 9.74 */
   --on-success: #052e16; /* 旧版白字在 --success 上只有 1.74:1 */
   --on-fail: #2b0a0a;    /* 旧版白字只有 2.77:1 */
-  /* ---- 顶栏 ---- */
-  --topbar-fg: var(--text);
-  --topbar-bg: linear-gradient(135deg, #1c2730, #1a232b);
-  --topbar-muted: #a9bccb;
   /* ---- 顶栏徽章（深底浅字） ---- */
   --badge-ok-bg: #14351f;   --badge-ok-fg: #86efac;   /* 9.59 */
   --badge-warn-bg: #4a2c06; --badge-warn-fg: #fcd34d; /* 8.80 */
@@ -35,4 +31,6 @@
   /* ---- 浮层 ---- */
   --overlay: rgba(0, 0, 0, .6);
   --overlay-strong: rgba(0, 0, 0, .9);
+  /* ---- 交互底色（夜间） ---- */
+  --hover-bg: rgba(255, 255, 255, .08);
 }

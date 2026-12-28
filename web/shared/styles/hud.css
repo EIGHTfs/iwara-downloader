@@ -13,3 +13,7 @@
   box-shadow: var(--shadow-2);
 }
 .speed-hud[hidden] { display: none !important; }
+/* 手机：底部有固定 tab 导航，速度 HUD 上移到导航之上 */
+@media (max-width: 899px) {
+  .speed-hud { right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); }
+}

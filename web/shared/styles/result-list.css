@@ -5,7 +5,9 @@
   gap: 10px;
   padding: 6px 4px;
   border-bottom: 1px solid var(--border);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
+.result-item:hover { background: var(--hover-bg); }
 .result-item .name { flex: 1; }
 .result-item a { color: var(--primary); text-decoration: none; }
 .result-item .meta { color: var(--muted); font-size: 12px; }

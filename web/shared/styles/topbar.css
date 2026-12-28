@@ -1,28 +1,160 @@
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 20px;
-  background: var(--topbar-bg); /* 顶栏底色走 token（白天蓝渐变 / 夜间深色渐变），见 themes/*.css */
-  color: var(--topbar-fg);
-  border-bottom: 1px solid var(--border);
+/* 顶栏（app bar）：两产品共用。桌面 56px 单行；手机 48px，只留品牌 + 主题/更多两个图标按钮。
+   用户徽章、服务器时间、油猴脚本、退出登录收进「更多」面板（.app-bar-menu）：
+   桌面是右上角下拉，手机是底部面板（见文件后半段）。
+   新增元素的 class / id 统一 app- 前缀（唯一来源：web/shared/src/element-prefix.ts）。 */
+.app-bar {
   position: sticky;
   top: 0;
   z-index: var(--z-topbar);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 56px;
+  padding: 0 var(--space-4);
+  background: var(--card);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
 }
-header h1 { margin: 0; font-size: 20px; }
-.sub { color: var(--topbar-muted); font-size: 12px; }
-.right { display: flex; align-items: center; gap: 12px; }
-/* 品牌区（统一 topbar 模板：三行换行标题 + 横条 logo 自适应高度） */
-.brand-block { display: flex; align-items: center; gap: 10px; }
-.brand-logo { height: 26px; width: auto; vertical-align: middle; object-fit: contain; }
-.brand-title { margin: 0; font-size: 14px; line-height: 1.2; font-weight: 700; }
-/* 顶部右侧三块各自竖排两行（用户名/剩多少天、年月日/时分秒、图标/油猴脚本） */
-.hcol { display: flex; flex-direction: column; line-height: 1.35; text-align: center; white-space: nowrap; }
-.hcol b { font-weight: 600; font-size: 13px; }
-/* 统一 topbar 模板：嵌套 span 竖排（对齐 iwara 结构，JS 只填文本） */
-.header-stack { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.35; text-align: center; white-space: nowrap; }
-.header-stack > span:first-child { font-weight: 600; font-size: 13px; }
-.hbtn { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text); line-height: 1.3; }
-.hbtn-icon { font-size: 15px; }
-.hbtn-txt { font-size: 12px; }
+/* 顶部 2px 品牌色条：白天蓝→黄，夜间黄→橙 */
+.app-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--brand-yellow));
+}
+.brand-block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 44px;
+  text-decoration: none;
+  color: inherit;
+}
+.brand-logo { height: 24px; width: auto; display: block; flex: none; }
+/* 白色标志（如 iwara 菱形图标）在白底顶栏上不可见 → 给个深色小方块底座 */
+.app-brand-tile { background: #1f2937; border-radius: var(--radius-sm); padding: 3px; }
+.brand-title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+
+.app-bar-right { display: flex; align-items: center; gap: var(--space-1); }
+.app-bar-info { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+
+.sub { color: var(--muted); font-size: 12px; }
+/* 用户徽章 / 服务器时间：单行紧凑 */
+.header-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  min-width: 0;
+}
+.header-stack > span:first-child { font-weight: 600; font-size: 12px; }
+#serverTime { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* 图标按钮（主题切换 / 更多）：44px 点击区 */
+.app-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.app-icon-button:hover { background: var(--hover-bg); }
+.app-icon-button:active { transform: scale(.97); }
+.app-icon-button .ic { width: 20px; height: 20px; }
+
+/* 「更多」面板：桌面右上角下拉（手机形态见下方媒体查询） */
+.app-bar-menu {
+  display: none;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-3);
+}
+.app-bar-menu.open { display: flex; }
+.app-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.app-menu-item:hover { background: var(--hover-bg); }
+.app-menu-item:active { background: var(--hover-bg); }
+.app-menu-item + .app-menu-item { border-top: 1px solid var(--border); }
+.app-menu-item-danger { color: var(--fail); }
+.app-menu-item .ic { width: 18px; height: 18px; }
+
+.app-bar-backdrop { position: fixed; inset: 0; background: var(--overlay); }
+.app-bar-backdrop[hidden] { display: none !important; }
+
+/* ---------- 桌面：下拉 ---------- */
+@media (min-width: 900px) {
+  .app-bar-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: var(--space-4);
+    width: 220px;
+    border-radius: var(--radius-md);
+    z-index: var(--z-dropdown);
+    overflow: hidden;
+  }
+  .app-bar-menu .app-bar-info { display: none; } /* 桌面 meta 留在顶栏，面板里不重复显示 */
+}
+
+/* ---------- 手机：底部操作面板 ---------- */
+@media (max-width: 899px) {
+  .app-bar { height: 48px; padding: 0 var(--space-3); }
+  .brand-logo { height: 22px; }
+  .brand-title { display: none; }
+  .app-bar-right > .app-bar-info { display: none; } /* 由 topbar-menu.ts 挪进面板 */
+  .app-bar-menu {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-menu);
+    max-height: 70vh;
+    overflow-y: auto;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    padding: var(--space-2) var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+  .app-bar-menu .app-bar-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: var(--space-2) 0 var(--space-3);
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--border);
+  }
+  .app-bar-menu .app-menu-item { padding: 0 var(--space-1); }
+  .app-bar-backdrop { z-index: var(--z-menu-backdrop); }
+  /* 面板打开时把顶栏的层叠上下文整体抬到弹层之上（否则底部导航会压住面板） */
+  .app-bar.app-bar-menu-open { z-index: var(--z-topbar-raised); }
+}

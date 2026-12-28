@@ -81,7 +81,12 @@ function themeColor() {
 function applyThemeBtn() {
   var night = document.documentElement.getAttribute("data-theme") === "night";
   var btn = $("#themeBtn");
-  if (btn) btn.innerHTML = window.playIcon(night ? "sun" : "moon") + (night ? " 白天" : " 夜间");
+  if (btn) {
+    btn.innerHTML = window.playIcon(night ? "sun" : "moon");
+    var label = night ? "切换到白天模式" : "切换到夜间模式";
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+  }
 }
 function initTheme() {
   applyThemeBtn();

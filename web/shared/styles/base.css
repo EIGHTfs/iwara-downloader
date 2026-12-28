@@ -1,4 +1,5 @@
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 手机点按不要系统方块高亮：按压/选中反馈由组件自己的 :active 与 .active 表达 */
 /* 共享图标（shared/src/icons.ts）：随字号缩放、跟随 currentColor、垂直居中 */
 .ic {
   display: inline-block;

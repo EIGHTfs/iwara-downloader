@@ -22,3 +22,10 @@
 }
 .combo-item:hover, .combo-item.hover { background: var(--primary); color: var(--on-primary); }
 .combo-empty { padding: 8px 10px; font-size: 12px; color: var(--muted); }
+
+/* 可搜索下拉的定位锚点（搜索页按角色 / 合并页角色输入） */
+.combo-anchor { position: relative; }
+@media (max-width: 899px) {
+  .combo-anchor { flex: 1 1 100%; }
+  .combo-anchor > label { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+}

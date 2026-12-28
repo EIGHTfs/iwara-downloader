@@ -21,10 +21,6 @@
   --on-primary: #ffffff;
   --on-success: #ffffff;
   --on-fail: #ffffff;
-  /* ---- 顶栏（蓝底白字：旧版深色字 + 浅蓝渐变最低只有 3.4:1） ---- */
-  --topbar-fg: var(--on-primary);
-  --topbar-bg: linear-gradient(135deg, var(--primary), var(--accent2));
-  --topbar-muted: #eff5ff;   /* 顶栏副文字：在 #2563eb 端 4.72 / 深端 6.12 */
   /* ---- 顶栏徽章（实色胶囊，颜色不随顶栏底色变） ---- */
   --badge-ok-bg: #e6f4ea;   --badge-ok-fg: #14532d;   /* 8.02 */
   --badge-warn-bg: #fef3c7; --badge-warn-fg: #78350f; /* 8.15 */
@@ -43,12 +39,7 @@
   --shadow-4: 0 8px 40px rgba(0, 0, 0, .5);
   --on-media: #ffffff;                  /* 叠在图片上的字 */
   --media-overlay: rgba(0, 0, 0, .62);  /* 图片上的角标底 */
-  --z-topbar: 10;
-  --z-dropdown: 50;
-  --z-hud: 80;
-  --z-modal: 100;
-  --z-lightbox: 200;
-  --z-toast: 300;
+  /* 层级变量统一在 shared/styles/z-index.css，这里不再定义 */
   /* ---- 圆角 ---- */
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -67,4 +58,14 @@
   --ok: var(--success);
   --danger: var(--fail);
   --surface: var(--card);
+  /* ---- 间距 / 动效 / 交互底色（两主题共用：放在默认 :root，night 只覆盖差异项） ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --hover-bg: #eef1f5;
+  --brand-yellow: #f6b73c;
 }

@@ -1,8 +1,8 @@
 /* 顶栏登录徽章三态（ok / warn / err）——圆角胶囊。
    元素 id 统一为 UserBadge；三态 class 带品牌前缀（<prefix>-user-ok / -user-warn / -user-err，
    由前端 web/product/brand.ts 的前缀拼出）。共享 CSS 不写死品牌名：按 class 属性里的后缀匹配。
-   配色走 --badge-*-bg / --badge-*-fg 实色 token（不透明底 + 定色字）：徽章叠在顶栏渐变上，
-   半透明底会随底色漂移，对比度不可控。 */
+   配色走 --badge-*-bg / --badge-*-fg 实色 token（不透明底 + 定色字）：徽章会出现在顶栏与
+   手机「更多」面板上，半透明底会随底色漂移，对比度不可控。 */
 #UserBadge[class*="-user-ok"],
 #UserBadge[class*="-user-warn"],
 #UserBadge[class*="-user-err"] {

@@ -6,6 +6,8 @@ import { $ } from "./utils.ts";
 function activate(tab: HTMLElement, focus: boolean) {
   const bar = tab.closest(".tabbars, .tabs-bar, #tabs") || tab.parentElement;
   const tabs = Array.from((bar || document).querySelectorAll(".tab")) as HTMLElement[];
+  // 手机底部「磨砂透镜」选中位：把当前项下标交给样式（--active-index 是格数，不是像素）
+  if (bar instanceof HTMLElement) bar.style.setProperty("--active-index", String(Math.max(0, tabs.indexOf(tab))));
   tabs.forEach((t) => {
     const on = t === tab;
     t.classList.toggle("active", on);

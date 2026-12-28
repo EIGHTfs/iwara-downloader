@@ -11,5 +11,5 @@
 .app-toast.show { opacity: 1; transform: translateY(0); }
 .app-toast.ok { background: var(--toast-ok-bg); }
 .app-toast.err { background: var(--toast-err-bg); }
-@media (max-width: 768px) { .app-toast { left: 14px; right: 14px; bottom: 70px; max-width: none; text-align: center; } }
+@media (max-width: 899px) { .app-toast { left: 14px; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: none; text-align: center; } }
 @media (prefers-reduced-motion: reduce) { .app-toast { transition: none; } }

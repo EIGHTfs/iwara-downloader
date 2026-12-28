@@ -5,7 +5,9 @@
   padding: 6px 12px;
   border-top: 1px solid var(--border);
   font-size: 13px;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
+.item:hover { background: var(--hover-bg); }
 .item .icon { width: 22px; text-align: center; flex-shrink: 0; }
 .item.ok .icon { color: var(--success); }
 .item.fail .icon { color: var(--fail); }

@@ -7,6 +7,7 @@
 <title>Downloader</title>
 <link rel="stylesheet" href="shared/styles/themes/day.css">
 <link rel="stylesheet" href="shared/styles/themes/night.css">
+<link rel="stylesheet" href="shared/styles/z-index.css">
 <link rel="stylesheet" href="shared/styles/base.css">
 <link rel="stylesheet" href="shared/styles/topbar.css">
 <link rel="stylesheet" href="shared/styles/topbar-badge.css">
@@ -26,24 +27,32 @@
 <script src="shared/js/theme-init.js"></script>
 </head>
 <body>
-<header>
-<div class="brand-block">
-  <img src="assets/favicon.png" alt="Downloader" class="brand-logo">
-  <h1 class="brand-title">Downloader</h1>
-</div>
-  <div class="right">
-<span id="UserBadge" class="sub header-stack">
-  <span id="UserName"></span>
-  <span id="UserRemain"></span>
-</span>
-<span id="serverTime" class="sub header-stack">
-      <span id="serverDate"></span>
-      <span id="serverClock"></span>
-    </span>
-<a class="btn ghost hbtn" href="/iwara-cred-fetch.user.js?v=7.7.2" id="btn-userscript" title="安装/更新油猴脚本：复制完整 Cookie 并一键发送到服务器" style="text-decoration:none"><span class="hbtn-icon" data-icon="inbox"></span><span class="hbtn-txt">油猴脚本</span></a>
-    <button class="ghost" id="themeBtn" type="button" title="切换白天/夜间模式"><span data-icon="moon"></span> 夜间</button>
-    <button class="ghost" id="logoutBtn" type="button">退出登录</button>
+<header class="app-bar">
+  <a class="brand-block" href="/" aria-label="iwara 下载器">
+    <img src="assets/favicon.png" alt="" class="brand-logo app-brand-tile">
+    <span class="brand-title">iwara 下载器</span>
+  </a>
+  <div class="app-bar-right">
+    <div class="app-bar-info" id="app-bar-info">
+      <span id="UserBadge" class="sub header-stack">
+        <span id="UserName"></span>
+        <span id="UserRemain"></span>
+      </span>
+      <span id="serverTime" class="sub header-stack">
+        <span id="serverDate"></span>
+        <span id="serverClock"></span>
+      </span>
+    </div>
+    <button class="app-icon-button" id="themeBtn" type="button" title="切换白天/夜间模式" aria-label="切换白天/夜间模式"><span data-icon="moon"></span></button>
+    <button class="app-icon-button" id="app-more-button" type="button" aria-label="更多" aria-haspopup="dialog" aria-expanded="false" aria-controls="app-bar-menu">
+      <svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+    </button>
+    <div class="app-bar-menu" id="app-bar-menu" role="dialog" aria-label="更多">
+      <a class="app-menu-item" href="/iwara-cred-fetch.user.js?v=7.7.2" id="btn-userscript" title="安装/更新油猴脚本：复制完整 Cookie 并一键发送到服务器"><span data-icon="code"></span><span>油猴脚本</span></a>
+      <button class="app-menu-item app-menu-item-danger" id="logoutBtn" type="button">退出登录</button>
+    </div>
   </div>
+  <div class="app-bar-backdrop" id="app-bar-backdrop" hidden></div>
 </header>
 
 <!-- 2026-08-26：未设置密码 → 只警告、可直接使用 -->

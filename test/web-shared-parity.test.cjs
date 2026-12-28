@@ -29,7 +29,12 @@ function hashTree(dir) {
 
 loggedTest(log, "web/shared 与对端仓库逐字节一致（对端不存在则跳过）", () => {
   assert.ok(fs.existsSync(SELF_SHARED), "web/shared 目录不存在");
-  const peer = SIBLINGS.map((n) => path.join(ROOT, "..", n, "web", "shared")).find((p) => fs.existsSync(p));
+  // 排除本仓库自己：SIBLINGS 含两个名字，不排除时先命中的就是自己，比对变成自己比自己
+  const selfResolved = path.resolve(SELF_SHARED);
+  const peer = SIBLINGS
+    .map((n) => path.resolve(ROOT, "..", n, "web", "shared"))
+    .filter((p) => p !== selfResolved)
+    .find((p) => fs.existsSync(p));
   if (!peer) { log.info("对端仓库不在同工作区，跳过比对"); return; }
   const mine = hashTree(SELF_SHARED);
   const theirs = hashTree(peer);
