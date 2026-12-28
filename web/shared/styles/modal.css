@@ -1,8 +1,8 @@
 
 /* 目录选择弹窗（设置页读取本地选择） */
 .modal-mask {
-  position: fixed; inset: 0; background: rgba(0,0,0,.45);
-  display: flex; align-items: center; justify-content: center; z-index: 100;
+  position: fixed; inset: 0; background: var(--overlay);
+  display: flex; align-items: center; justify-content: center; z-index: var(--z-modal);
 }
 .modal {
   background: var(--card); border-radius: 10px; padding: 16px; width: 560px; max-width: 92vw;

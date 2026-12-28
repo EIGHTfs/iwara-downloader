@@ -14,3 +14,26 @@ body {
   background: var(--bg);
   color: var(--text);
 }
+/* 键盘焦点：所有可聚焦元素统一可见（鼠标点击不触发 :focus-visible，不产生视觉噪音）。
+   outline 画在元素外（offset 2px），落在卡片/页面底色上，与渐变按钮不冲突。 */
+:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--primary));
+  outline-offset: 2px;
+}
+/* 顶部提示条（如"尚未设置访问密码"）：底色/文字走主题 token，不再写死 #fff3cd */
+.alert-warn {
+  background: var(--tint-warn-bg);
+  color: var(--warn);
+  border-bottom: 1px solid var(--tint-warn-border);
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

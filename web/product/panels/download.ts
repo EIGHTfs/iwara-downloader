@@ -3,7 +3,7 @@ export const html = `
 <div class="card">
   <h2>下载视频</h2>
   <p class="hint">每行一个视频链接或视频 ID</p>
-  <textarea id="batchInput" rows="8" placeholder="每行一个视频链接或视频 ID" style="width:100%"></textarea>
+  <textarea id="batchInput" aria-label="视频链接或视频 ID 列表" rows="8" placeholder="每行一个视频链接或视频 ID" style="width:100%"></textarea>
   <div class="row mt">
     <button class="primary" id="batchBtn" type="button">开始下载</button>
     <button class="ghost" id="clearBtn" type="button">清空</button>

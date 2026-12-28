@@ -27,9 +27,9 @@ export async function boot(manifest: ProductManifest): Promise<KernelContext> {
     const st = await api("/api/status");
     if (st.ok && st.needsSetup) {
       const w = $("#noPwdWarn");
-      if (w) w.style.display = "block";
+      if (w) w.hidden = false;
       const lb = $("#logoutBtn");
-      if (lb) lb.style.display = "none";
+      if (lb) lb.hidden = true;
     } else if (st.ok && st.needsAuth) {
       const s = await api("/api/settings");
       if (s.ok !== true) { location.href = "/login.html"; return ctx; }

@@ -45,7 +45,7 @@ export function bindSearch() {
 
 export function bindKwSearch() {
   $("#kwSearchBtn").addEventListener("click", runSearch);
-  $("#kwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
+  $("#kwInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) runSearch(); });
   bindFollowingCombo();
   if ($("#kwType")) {
     $("#kwType").addEventListener("change", onKwTypeChange);
@@ -288,7 +288,7 @@ export function resultItemHtml(v) {
     ? `<img class="row-thumb" src="${esc(src)}" alt="" loading="lazy" data-base="${esc(src)}">`
     : `<div class="row-thumb" style="background:var(--card2)"></div>`;
   return `<div class="result-item" data-vid="${esc(id)}">
-    <input type="checkbox" data-id="${esc(id)}" onclick="event.stopPropagation()">
+    <input type="checkbox" data-id="${esc(id)}" aria-label="选择 ${esc(v.title || v.name || id)}" onclick="event.stopPropagation()">
     <a href="${esc(href)}" target="_blank" rel="noopener">${img}</a>
     <div class="name"><b><a href="${esc(href)}" target="_blank" rel="noopener">${esc(v.title || v.name || id)}</a></b> ${tag} ${liked}
       <div class="meta">${esc(author)} · ${esc(id)} · ${esc(when)}</div>

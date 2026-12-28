@@ -1,7 +1,9 @@
 /* downloader 主题：白天（蓝白，默认）。每主题一文件，存放于 themes/ 专门文件夹。
    本目录为 downloader 系（GameBanana/iwara）专用主题，由 _downloader-style 风格模板下发；
    gallery 等自含主题的风格不走本目录。由 style.css 的 @frag 指令先于其它组件样式拼装，
-   组件样式统一引用本变量集。 */
+   组件样式统一引用本变量集。
+   对比度约定：正文/小字前景在对应底色上 ≥ 4.5:1（WCAG AA），大字号与图形 ≥ 3:1；
+   改任何颜色前先按底色核对（数值见每项注释）。 */
 :root {
   /* ---- 白天模式（蓝白） ---- */
   --bg: #f5f6f8;
@@ -9,12 +11,55 @@
   --card2: #f0f2f5;
   --border: #e2e5ea;
   --text: #1f2937;
-  --muted: #6b7280;
-  --primary: #2563eb;
-  --accent2: #93c5fd;   /* 渐变次色（浅蓝） */
-  --success: #16a34a;
-  --fail: #dc2626;
-  --warn: #d97706;
+  --muted: #57606f;      /* 副文字：card 6.35 / card2 5.66 / bg 5.87 */
+  --primary: #2563eb;    /* 作文字在 card 上 5.17 / 作底色白字 5.17 */
+  --accent2: #1d4ed8;    /* 主色渐变深端；不再是浅蓝 #93c5fd（浅蓝上白字只有 1.8:1） */
+  --success: #15803d;    /* 白字 5.02 / 作文字在 card 上 5.02 */
+  --fail: #c81e1e;       /* 白字 5.74 / 作文字在 card 上 5.74 / card2 上 5.12 */
+  --warn: #b45309;       /* 作文字在 card 上 5.02 */
+  /* ---- 底色上的前景（不要在组件里写死 #fff / #1a1a1a） ---- */
+  --on-primary: #ffffff;
+  --on-success: #ffffff;
+  --on-fail: #ffffff;
+  /* ---- 顶栏（蓝底白字：旧版深色字 + 浅蓝渐变最低只有 3.4:1） ---- */
+  --topbar-fg: var(--on-primary);
+  --topbar-bg: linear-gradient(135deg, var(--primary), var(--accent2));
+  --topbar-muted: #eff5ff;   /* 顶栏副文字：在 #2563eb 端 4.72 / 深端 6.12 */
+  /* ---- 顶栏徽章（实色胶囊，颜色不随顶栏底色变） ---- */
+  --badge-ok-bg: #e6f4ea;   --badge-ok-fg: #14532d;   /* 8.02 */
+  --badge-warn-bg: #fef3c7; --badge-warn-fg: #78350f; /* 8.15 */
+  --badge-err-bg: #fee2e2;  --badge-err-fg: #991b1b;  /* 6.80 */
+  /* ---- 状态底色（登录检测块 / 列表徽标 / 提示条） ---- */
+  --tint-ok-bg: rgba(22, 163, 74, .08);   --tint-ok-border: rgba(22, 163, 74, .5);
+  --tint-warn-bg: rgba(217, 119, 6, .08); --tint-warn-border: rgba(217, 119, 6, .5);
+  --tint-err-bg: rgba(220, 38, 38, .07);  --tint-err-border: rgba(220, 38, 38, .5);
+  --tint-info-bg: rgba(37, 99, 235, .08);
+  /* ---- 浮层 / 阴影 / 层级 ---- */
+  --overlay: rgba(0, 0, 0, .45);
+  --overlay-strong: rgba(0, 0, 0, .86);
+  --shadow-1: 0 2px 8px rgba(0, 0, 0, .08);
+  --shadow-2: 0 6px 20px rgba(0, 0, 0, .18);
+  --shadow-3: 0 6px 24px rgba(0, 0, 0, .25);
+  --shadow-4: 0 8px 40px rgba(0, 0, 0, .5);
+  --on-media: #ffffff;                  /* 叠在图片上的字 */
+  --media-overlay: rgba(0, 0, 0, .62);  /* 图片上的角标底 */
+  --z-topbar: 10;
+  --z-dropdown: 50;
+  --z-hud: 80;
+  --z-modal: 100;
+  --z-lightbox: 200;
+  --z-toast: 300;
+  /* ---- 圆角 ---- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius: 12px;
+  --radius-pill: 999px;
+  /* ---- toast（浮在页面上，两主题共用） ---- */
+  --toast-ok-bg: #15803d;   /* 白字 5.02 */
+  --toast-err-bg: #c81e1e;  /* 白字 5.74 */
+  --toast-fg: #ffffff;
   /* ---- 语义别名：通用 Web 组件（如 auto-update-settings）用 --accent/--ok/--danger 等
      通用名，本主题的命名是 --primary/--success/--fail。这里做一层映射，让组件能跟随
      本主题配色（不定义时会落到组件的 Lumigather 紫色 fallback，与蓝白主题不搭）。 ---- */
@@ -22,5 +67,4 @@
   --ok: var(--success);
   --danger: var(--fail);
   --surface: var(--card);
-  --radius: 12px;
 }

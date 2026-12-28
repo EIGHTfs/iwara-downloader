@@ -1,5 +1,5 @@
 // 登录页逻辑（两端共用）：回车/按钮提交密码 → /api/login → 跳首页。
-document.getElementById("pwd").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+document.getElementById("pwd").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) login(); });
 document.getElementById("btn").addEventListener("click", login);
 async function login() {
   const st = document.getElementById("status");

@@ -7,7 +7,7 @@ export const html = `
       <div class="row">
         <button class="primary" id="exportDataBtn" type="button">${icon("download")} 导出用户数据</button>
         <button class="ghost" id="importDataBtn" type="button">${icon("upload")} 导入用户数据</button>
-        <input type="file" id="importDataFile" accept=".zip" style="display:none">
+        <input type="file" id="importDataFile" accept=".zip" aria-label="导入数据备份 zip" style="display:none">
       </div>
       <div class="status" id="dataStatus"></div>
     </div>

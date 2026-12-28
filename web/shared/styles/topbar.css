@@ -3,15 +3,15 @@ header {
   justify-content: space-between;
   align-items: center;
   padding: 12px 20px;
-  background: linear-gradient(135deg, var(--primary), var(--accent2)); /* 白天顶栏蓝（蓝→浅蓝，文字沿用深色） */
+  background: var(--topbar-bg); /* 顶栏底色走 token（白天蓝渐变 / 夜间深色渐变），见 themes/*.css */
+  color: var(--topbar-fg);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: var(--z-topbar);
 }
-:root[data-theme="night"] header { background: linear-gradient(135deg, #1c2730, #1a232b); }
 header h1 { margin: 0; font-size: 20px; }
-.sub { color: var(--muted); font-size: 12px; }
+.sub { color: var(--topbar-muted); font-size: 12px; }
 .right { display: flex; align-items: center; gap: 12px; }
 /* 品牌区（统一 topbar 模板：三行换行标题 + 横条 logo 自适应高度） */
 .brand-block { display: flex; align-items: center; gap: 10px; }

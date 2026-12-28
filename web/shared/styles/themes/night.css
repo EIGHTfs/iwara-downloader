@@ -9,10 +9,30 @@
   --card2: #26343f;
   --border: #33434f;
   --text: #e6edf3;
-  --muted: #8ba3b5;
-  --primary: #f6b73c;   /* 香蕉黄 */
+  --muted: #8ba3b5;      /* card 5.58 / card2 4.86 */
+  --primary: #f6b73c;    /* 香蕉黄：作文字在 card 上 8.20 */
   --accent2: #e6a024;
-  --success: #4ade80;
-  --fail: #f87171;
-  --warn: #d97706;
+  --success: #4ade80;    /* 作文字在 card 上 8.40；作底色配 --on-success 深字 8.55 */
+  --fail: #f87171;       /* 作文字在 card 上 5.29；作底色配 --on-fail 深字 6.60 */
+  --warn: #fbbf24;       /* 旧 #d97706 在 card2 上只有 4.01 */
+  /* ---- 底色上的前景 ---- */
+  --on-primary: #1a1a1a; /* 黄底深字 9.74 */
+  --on-success: #052e16; /* 旧版白字在 --success 上只有 1.74:1 */
+  --on-fail: #2b0a0a;    /* 旧版白字只有 2.77:1 */
+  /* ---- 顶栏 ---- */
+  --topbar-fg: var(--text);
+  --topbar-bg: linear-gradient(135deg, #1c2730, #1a232b);
+  --topbar-muted: #a9bccb;
+  /* ---- 顶栏徽章（深底浅字） ---- */
+  --badge-ok-bg: #14351f;   --badge-ok-fg: #86efac;   /* 9.59 */
+  --badge-warn-bg: #4a2c06; --badge-warn-fg: #fcd34d; /* 8.80 */
+  --badge-err-bg: #4a1414;  --badge-err-fg: #fca5a5;  /* 7.90 */
+  /* ---- 状态底色 ---- */
+  --tint-ok-bg: rgba(74, 222, 128, .08);   --tint-ok-border: rgba(74, 222, 128, .5);
+  --tint-warn-bg: rgba(251, 191, 36, .08); --tint-warn-border: rgba(251, 191, 36, .5);
+  --tint-err-bg: rgba(248, 113, 113, .08); --tint-err-border: rgba(248, 113, 113, .5);
+  --tint-info-bg: rgba(246, 183, 60, .10);
+  /* ---- 浮层 ---- */
+  --overlay: rgba(0, 0, 0, .6);
+  --overlay-strong: rgba(0, 0, 0, .9);
 }

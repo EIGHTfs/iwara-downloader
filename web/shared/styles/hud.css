@@ -2,7 +2,7 @@
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 80;
+  z-index: var(--z-hud);
   background: var(--card);
   color: var(--text);
   border: 1px solid var(--border);
@@ -10,6 +10,6 @@
   padding: 8px 14px;
   font-size: 14px;
   font-weight: 600;
-  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+  box-shadow: var(--shadow-2);
 }
 .speed-hud[hidden] { display: none !important; }

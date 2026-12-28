@@ -5,7 +5,7 @@
 // 差异用策略注入（见 SearchShellStrategy）：结果渲染、全选。
 // 启动搜索（按时间/关键词）、下载选中项、轮询、结果渲染仍留各产品（骨架不同）。
 import { searchResults, setSearchResults, brand } from "./state.ts";
-import { $, setStatus } from "./utils.ts";
+import { $, setStatus, confirmDanger } from "./utils.ts";
 import { setStatusIcon } from "./icons.ts";
 import { api, withAuth } from "./api.ts";
 
@@ -62,6 +62,7 @@ function bindSearchStopClear(strategy: SearchShellStrategy) {
   });
 
   $("#clearSearchBtn").addEventListener("click", async () => {
+    if (!confirmDanger("清空搜索列表？当前结果会被删除，无法恢复。")) return;
     setSearchResults([]);
     strategy.renderResults(true);   // 清空 → 结果集整体替换（增量渲染要全量重建）
     await api("/api/search/clear", "POST", {});

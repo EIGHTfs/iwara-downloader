@@ -1,6 +1,6 @@
 // 产品专属工具（iwara）—— 通用工具（$ / esc / setStatus / showToast / fmtSize / fmtSpeed / diffArrow）
 // 在 ../shared/src/utils.ts，改这里别把通用工具再复制一份。
-import { $, fmtSpeed } from "../shared/src/utils.ts";
+import { $, fmtSpeed, showToast } from "../shared/src/utils.ts";
 import { icon } from "../shared/src/icons.ts";
 
 export function updateSpeedHud(task) {
@@ -28,17 +28,6 @@ export function parseVideoIds(text) {
 }
 
 export function showFeedback(msg, type) {
-  let el = $("#feedbackToast");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "feedbackToast";
-    el.style.cssText = "position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 20px;border-radius:8px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.3);transition:opacity .3s";
-    document.body.appendChild(el);
-  }
-  el.textContent = msg;
-  el.style.background = type === "ok" ? "#1e7d32" : "#c62828";
-  el.style.color = "#fff";
-  el.style.opacity = "1";
-  clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.opacity = "0"; }, 2500);
+  // 统一走共享 toast（token 配色 + role=status/alert，读屏可播报），不再自建带内联样式的 #feedbackToast
+  showToast(msg, type === "ok" ? "ok" : "err");
 }

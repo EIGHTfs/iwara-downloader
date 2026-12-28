@@ -10,8 +10,8 @@
 .row-thumb-wrap .row-thumb { margin-left: 0; }
 .row-thumb-badge {
   position: absolute; right: 3px; bottom: 3px;
-  padding: 0 4px; border-radius: 4px;
+  padding: 0 4px; border-radius: var(--radius-xs);
   font-size: 9px; font-weight: 700; letter-spacing: .3px; line-height: 14px;
-  color: #fff; background: rgba(0, 0, 0, .62);
+  color: var(--on-media); background: var(--media-overlay);
   pointer-events: none;
 }

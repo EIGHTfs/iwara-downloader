@@ -10,6 +10,9 @@
 .result-item a { color: var(--primary); text-decoration: none; }
 .result-item .meta { color: var(--muted); font-size: 12px; }
 .badge { padding: 1px 8px; border-radius: 999px; font-size: 11px; }
-.badge.nsfw { background: rgba(220,38,38,.15); color: var(--fail); }
-.badge.normal { background: rgba(22,163,74,.15); color: var(--success); }
+.badge.nsfw { background: var(--tint-err-bg); color: var(--fail); }
+.badge.normal { background: var(--tint-ok-bg); color: var(--success); }
+/* 已下载 / 未下载 这类实心状态徽标（放在任意底色上都有足够对比度） */
+.badge.badge-ok { background: var(--success); color: var(--on-success); }
+.badge.badge-off { background: var(--card2); color: var(--muted); }
 .empty { color: var(--muted); text-align: center; padding: 24px; }

@@ -98,7 +98,7 @@ export function bindFollowingCombo() {
     } else if (e.key === "ArrowUp") {
       const items = document.querySelectorAll("#kwUserCombo .combo-item");
       if (items.length) { e.preventDefault(); const cur = document.querySelector("#kwUserCombo .combo-item.hover") || items[0]; cur.classList.remove("hover"); (cur.previousElementSibling || items[items.length - 1]).classList.add("hover"); }
-    } else if (e.key === "Enter") {
+    } else if (e.key === "Enter" && !e.isComposing) {
       const cur = document.querySelector("#kwUserCombo .combo-item.hover");
       if (cur) { e.preventDefault(); pickUser(cur.dataset.v); }
     } else if (e.key === "Escape") {

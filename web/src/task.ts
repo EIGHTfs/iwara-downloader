@@ -3,7 +3,7 @@ import { refreshLikedMeta, updateLikedBadges } from "./liked.ts";
 import { searchResults, setTaskPollTimer, taskPollTimer } from "../shared/src/state.ts";
 import { lastBytes } from "./state.ts";
 import { switchTab } from "../shared/src/tabs.ts";
-import { $, esc, fmtSize, fmtSpeed, setStatus } from "../shared/src/utils.ts";
+import { $, esc, fmtSize, fmtSpeed, setStatus, confirmDanger } from "../shared/src/utils.ts";
 import { parseVideoIds, showFeedback, updateSpeedHud } from "./utils.ts";
 import { icon } from "../shared/src/icons.ts";
 
@@ -61,6 +61,7 @@ export function bindTaskButtons() {
     const el = $(sel);
     if (!el) continue;
     el.addEventListener("click", async () => {
+      if (sel === "#stopBtn" && !confirmDanger("终止当前下载任务？列表会被清空，已下载的文件保留。")) return;
       el.disabled = true;
       await api(path, "POST", {});
       await refreshTask();
@@ -75,6 +76,8 @@ export function bindTaskButtons() {
     const el = $(sel);
     if (!el) continue;
     el.addEventListener("click", async () => {
+      if (sel === "#clearFailBtn" && !confirmDanger("清除全部失败项？它们会从列表移除（文件保留）。")) return;
+      if (sel === "#clearDoneBtn" && !confirmDanger("清除全部已完成项？它们会从列表移除（文件保留）。")) return;
       const r = await api(path, "POST", {});
       if (r && r.ok) showFeedback(okMsg(r), "ok");
       else showFeedback((r && r.error) || errMsg, "err");

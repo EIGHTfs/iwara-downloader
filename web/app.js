@@ -90,6 +90,7 @@ var IwaraWeb = (() => {
   }
   function setStatus(el, msg, type = "") {
     if (!el) return;
+    if (!el.hasAttribute("aria-live")) el.setAttribute("aria-live", "polite");
     el.textContent = msg;
     el.className = type && type !== "status" ? "status " + type : "status";
   }
@@ -99,14 +100,22 @@ var IwaraWeb = (() => {
       el = document.createElement("div");
       el.id = "appToast";
       el.className = "app-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      el.setAttribute("aria-atomic", "true");
       document.body.appendChild(el);
     }
+    el.setAttribute("aria-live", type === "err" ? "assertive" : "polite");
+    el.setAttribute("role", type === "err" ? "alert" : "status");
     el.textContent = msg;
     el.className = "app-toast " + (type === "err" ? "err" : "ok") + " show";
     clearTimeout(_toastTimer);
     setToastTimer(setTimeout(() => {
       el.classList.remove("show");
     }, 3200));
+  }
+  function confirmDanger(msg) {
+    return window.confirm(msg);
   }
   function fmtSpeed(s) {
     if (!s || s <= 0) return "";
@@ -187,17 +196,46 @@ var IwaraWeb = (() => {
   }
 
   // web/shared/src/tabs.ts
+  function activate(tab, focus) {
+    const bar = tab.closest(".tabbars, .tabs-bar, #tabs") || tab.parentElement;
+    const tabs = Array.from((bar || document).querySelectorAll(".tab"));
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.setAttribute("tabindex", on ? "0" : "-1");
+    });
+    document.querySelectorAll(".tab-panel").forEach((p) => {
+      const on = "panel-" + (tab.dataset.tab || "") === p.id;
+      p.classList.toggle("active", on);
+      p.setAttribute("aria-hidden", on ? "false" : "true");
+    });
+    try {
+      history.replaceState(null, "", "#" + tab.dataset.tab);
+    } catch (_) {
+    }
+    if (focus) tab.focus();
+  }
   function bindTabs() {
     document.querySelectorAll(".tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-        tab.classList.add("active");
-        $("#panel-" + tab.dataset.tab).classList.add("active");
-        try {
-          history.replaceState(null, "", "#" + tab.dataset.tab);
-        } catch (_) {
+      tab.addEventListener("click", () => activate(tab, false));
+      tab.addEventListener("keydown", (e) => {
+        const key = e.key;
+        if (key !== "ArrowRight" && key !== "ArrowLeft" && key !== "Home" && key !== "End" && key !== "Enter" && key !== " ") return;
+        const bar = tab.closest(".tabbars, .tabs-bar, #tabs") || tab.parentElement;
+        const tabs = Array.from((bar || document).querySelectorAll(".tab"));
+        const i = tabs.indexOf(tab);
+        e.preventDefault();
+        if (key === "Enter" || key === " ") {
+          activate(tab, true);
+          return;
         }
+        let next = i;
+        if (key === "ArrowRight") next = (i + 1) % tabs.length;
+        else if (key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+        else if (key === "Home") next = 0;
+        else if (key === "End") next = tabs.length - 1;
+        if (tabs[next]) activate(tabs[next], true);
       });
     });
     window.addEventListener("hashchange", () => {
@@ -209,16 +247,22 @@ var IwaraWeb = (() => {
   }
   function switchTab(name) {
     const tab = document.querySelector(`.tab[data-tab="${name}"]`);
-    if (tab) tab.click();
+    if (tab) activate(tab, false);
   }
   function renderTabBar(tabs) {
     const bar = $("#tabs");
     if (!bar) return;
+    bar.setAttribute("role", "tablist");
     bar.innerHTML = "";
     tabs.forEach((t, i) => {
       const el = document.createElement("div");
       el.className = "tab" + (i === 0 ? " active" : "");
       el.dataset.tab = t.id;
+      el.id = "tab-" + t.id;
+      el.setAttribute("role", "tab");
+      el.setAttribute("aria-selected", i === 0 ? "true" : "false");
+      el.setAttribute("aria-controls", "panel-" + t.id);
+      el.setAttribute("tabindex", i === 0 ? "0" : "-1");
       el.innerHTML = t.label;
       bar.appendChild(el);
     });
@@ -234,6 +278,9 @@ var IwaraWeb = (() => {
         panel.id = "panel-" + t.id;
         container.appendChild(panel);
       }
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", "tab-" + t.id);
+      panel.setAttribute("aria-hidden", i === 0 ? "false" : "true");
       if (t.html !== void 0) panel.innerHTML = t.html;
     });
   }
@@ -299,9 +346,9 @@ var IwaraWeb = (() => {
       const st = await api("/api/status");
       if (st.ok && st.needsSetup) {
         const w = $("#noPwdWarn");
-        if (w) w.style.display = "block";
+        if (w) w.hidden = false;
         const lb = $("#logoutBtn");
-        if (lb) lb.style.display = "none";
+        if (lb) lb.hidden = true;
       } else if (st.ok && st.needsAuth) {
         const s = await api("/api/settings");
         if (s.ok !== true) {
@@ -465,7 +512,7 @@ var IwaraWeb = (() => {
           cur.classList.remove("hover");
           (cur.previousElementSibling || items[items.length - 1]).classList.add("hover");
         }
-      } else if (e.key === "Enter") {
+      } else if (e.key === "Enter" && !e.isComposing) {
         const cur = document.querySelector("#kwUserCombo .combo-item.hover");
         if (cur) {
           e.preventDefault();
@@ -549,6 +596,7 @@ var IwaraWeb = (() => {
       setStatus($("#searchStatus"), "已停止搜索（保留已找到的结果）");
     });
     $("#clearSearchBtn").addEventListener("click", async () => {
+      if (!confirmDanger("清空搜索列表？当前结果会被删除，无法恢复。")) return;
       setSearchResults([]);
       strategy.renderResults(true);
       await api("/api/search/clear", "POST", {});
@@ -640,21 +688,7 @@ var IwaraWeb = (() => {
     }).filter((s) => /^[\w-]+$/.test(s));
   }
   function showFeedback(msg, type) {
-    let el = $("#feedbackToast");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "feedbackToast";
-      el.style.cssText = "position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 20px;border-radius:8px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.3);transition:opacity .3s";
-      document.body.appendChild(el);
-    }
-    el.textContent = msg;
-    el.style.background = type === "ok" ? "#1e7d32" : "#c62828";
-    el.style.color = "#fff";
-    el.style.opacity = "1";
-    clearTimeout(el._t);
-    el._t = setTimeout(() => {
-      el.style.opacity = "0";
-    }, 2500);
+    showToast(msg, type === "ok" ? "ok" : "err");
   }
 
   // web/src/search.ts
@@ -689,7 +723,7 @@ var IwaraWeb = (() => {
   function bindKwSearch() {
     $("#kwSearchBtn").addEventListener("click", runSearch);
     $("#kwInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runSearch();
+      if (e.key === "Enter" && !e.isComposing) runSearch();
     });
     bindFollowingCombo();
     if ($("#kwType")) {
@@ -930,7 +964,7 @@ var IwaraWeb = (() => {
     const src = thumbSrc(v);
     const img = src ? `<img class="row-thumb" src="${esc(src)}" alt="" loading="lazy" data-base="${esc(src)}">` : `<div class="row-thumb" style="background:var(--card2)"></div>`;
     return `<div class="result-item" data-vid="${esc(id)}">
-    <input type="checkbox" data-id="${esc(id)}" onclick="event.stopPropagation()">
+    <input type="checkbox" data-id="${esc(id)}" aria-label="选择 ${esc(v.title || v.name || id)}" onclick="event.stopPropagation()">
     <a href="${esc(href)}" target="_blank" rel="noopener">${img}</a>
     <div class="name"><b><a href="${esc(href)}" target="_blank" rel="noopener">${esc(v.title || v.name || id)}</a></b> ${tag} ${liked}
       <div class="meta">${esc(author)} · ${esc(id)} · ${esc(when)}</div>
@@ -1547,6 +1581,7 @@ var IwaraWeb = (() => {
       const el = $(sel);
       if (!el) continue;
       el.addEventListener("click", async () => {
+        if (sel === "#stopBtn" && !confirmDanger("终止当前下载任务？列表会被清空，已下载的文件保留。")) return;
         el.disabled = true;
         await api(path, "POST", {});
         await refreshTask();
@@ -1561,6 +1596,8 @@ var IwaraWeb = (() => {
       const el = $(sel);
       if (!el) continue;
       el.addEventListener("click", async () => {
+        if (sel === "#clearFailBtn" && !confirmDanger("清除全部失败项？它们会从列表移除（文件保留）。")) return;
+        if (sel === "#clearDoneBtn" && !confirmDanger("清除全部已完成项？它们会从列表移除（文件保留）。")) return;
         const r = await api(path, "POST", {});
         if (r && r.ok) showFeedback(okMsg(r), "ok");
         else showFeedback(r && r.error || errMsg, "err");
@@ -1803,7 +1840,7 @@ var IwaraWeb = (() => {
 <div class="card">
   <h2>下载视频</h2>
   <p class="hint">每行一个视频链接或视频 ID</p>
-  <textarea id="batchInput" rows="8" placeholder="每行一个视频链接或视频 ID" style="width:100%"></textarea>
+  <textarea id="batchInput" aria-label="视频链接或视频 ID 列表" rows="8" placeholder="每行一个视频链接或视频 ID" style="width:100%"></textarea>
   <div class="row mt">
     <button class="primary" id="batchBtn" type="button">开始下载</button>
     <button class="ghost" id="clearBtn" type="button">清空</button>
@@ -1892,7 +1929,7 @@ var IwaraWeb = (() => {
     <button class="ghost" id="clearSearchBtn" type="button">清空列表</button>
     <button class="ghost" id="exportSearchBtn" type="button" title="导出当前搜索结果记录为 JSON 文件">导出记录</button>
     <button class="ghost" id="importSearchBtn" type="button" title="上传 JSON 文件导入搜索记录（按 id 合并）">导入记录</button>
-    <input type="file" id="importSearchFile" accept=".json,application/json" style="display:none">
+    <input type="file" id="importSearchFile" accept=".json,application/json" aria-label="导入搜索记录" style="display:none">
   </div>
   <div class="result-list" id="searchResultList"><div class="empty">尚未搜索</div></div>
 </div>
@@ -1911,7 +1948,7 @@ var IwaraWeb = (() => {
         <label style="flex:1">下载根目录
           <input type="text" id="set-downloadPath" placeholder="下载路径根目录" style="width:100%">
         </label>
-        <button class="ghost" id="browsePathBtn" type="button" title="读取本地选择目录">${icon("folder-open")}</button>
+        <button class="ghost" id="browsePathBtn" type="button" title="读取本地选择目录" aria-label="读取本地选择目录">${icon("folder-open")}</button>
       </div>
       <div class="row mt">
         <label style="flex:1">文件名模板
@@ -2042,10 +2079,10 @@ var IwaraWeb = (() => {
       <h2>修改密码</h2>
       <p class="hint">已设过密码时需先填旧密码；首次设置可留空。</p>
       <div class="row">
-        <input type="password" id="oldPwd" placeholder="旧密码（已设密码时必填）" style="flex:1">
+        <input type="password" id="oldPwd" placeholder="旧密码（已设密码时必填）" aria-label="旧密码" autocomplete="current-password" style="flex:1">
       </div>
       <div class="row mt">
-        <input type="password" id="newPwd" placeholder="新密码（至少 4 位）" style="flex:1">
+        <input type="password" id="newPwd" placeholder="新密码（至少 4 位）" aria-label="新密码" autocomplete="new-password" style="flex:1">
         <button class="primary" id="changePwdBtn" type="button">修改</button>
       </div>
       <div class="status" id="pwdStatus"></div>
@@ -2061,7 +2098,7 @@ var IwaraWeb = (() => {
         <button class="primary" id="exportIndexBtn" type="button">${icon("download")} 导出索引</button>
         <button class="ghost" id="importIndexBtn" type="button">${icon("upload")} 导入索引</button>
         <button class="ghost" id="scanIndexBtn" type="button">扫描下载目录</button>
-        <input type="file" id="importIndexFile" accept=".json,application/json" style="display:none">
+        <input type="file" id="importIndexFile" accept=".json,application/json" aria-label="导入索引 json" style="display:none">
       </div>
       <div class="status" id="indexStatus"></div>
     </div>
@@ -2075,7 +2112,7 @@ var IwaraWeb = (() => {
       <div class="row">
         <button class="primary" id="exportDataBtn" type="button">${icon("download")} 导出用户数据</button>
         <button class="ghost" id="importDataBtn" type="button">${icon("upload")} 导入用户数据</button>
-        <input type="file" id="importDataFile" accept=".zip" style="display:none">
+        <input type="file" id="importDataFile" accept=".zip" aria-label="导入数据备份 zip" style="display:none">
       </div>
       <div class="status" id="dataStatus"></div>
     </div>

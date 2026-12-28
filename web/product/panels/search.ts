@@ -42,7 +42,7 @@ export const html = `
     <button class="ghost" id="clearSearchBtn" type="button">清空列表</button>
     <button class="ghost" id="exportSearchBtn" type="button" title="导出当前搜索结果记录为 JSON 文件">导出记录</button>
     <button class="ghost" id="importSearchBtn" type="button" title="上传 JSON 文件导入搜索记录（按 id 合并）">导入记录</button>
-    <input type="file" id="importSearchFile" accept=".json,application/json" style="display:none">
+    <input type="file" id="importSearchFile" accept=".json,application/json" aria-label="导入搜索记录" style="display:none">
   </div>
   <div class="result-list" id="searchResultList"><div class="empty">尚未搜索</div></div>
 </div>

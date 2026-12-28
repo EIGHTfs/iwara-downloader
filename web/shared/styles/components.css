@@ -17,7 +17,7 @@
   white-space: nowrap;
   user-select: none;
 }
-.tab.active { background: linear-gradient(135deg, var(--primary), var(--accent2)); color: #1a1a1a; font-weight: 600; }
+.tab.active { background: linear-gradient(135deg, var(--primary), var(--accent2)); color: var(--on-primary); font-weight: 600; }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 .card {
@@ -49,9 +49,9 @@ a.btn, a.ghost { text-decoration: none; }
 button.ghost, .btn.ghost, a.ghost {
   background: var(--card2); border: 1px solid var(--border); color: var(--text);
 }
-button.primary, .btn.primary { background: linear-gradient(135deg, var(--primary), var(--accent2)); color: #1a1a1a; border-color: var(--primary); font-weight: 600; }
-button.success, .btn.success { background: var(--success); color: #fff; border-color: var(--success); }
-button.danger, .btn.danger { background: var(--fail); color: #fff; border-color: var(--fail); }
+button.primary, .btn.primary { background: linear-gradient(135deg, var(--primary), var(--accent2)); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+button.success, .btn.success { background: var(--success); color: var(--on-success); border-color: var(--success); }
+button.danger, .btn.danger { background: var(--fail); color: var(--on-fail); border-color: var(--fail); }
 button:disabled, .btn:disabled { opacity: .5; cursor: not-allowed; }
 input, select, textarea {
   padding: 6px 10px;

@@ -8,7 +8,7 @@ export const html = `
         <label style="flex:1">下载根目录
           <input type="text" id="set-downloadPath" placeholder="下载路径根目录" style="width:100%">
         </label>
-        <button class="ghost" id="browsePathBtn" type="button" title="读取本地选择目录">${icon("folder-open")}</button>
+        <button class="ghost" id="browsePathBtn" type="button" title="读取本地选择目录" aria-label="读取本地选择目录">${icon("folder-open")}</button>
       </div>
       <div class="row mt">
         <label style="flex:1">文件名模板

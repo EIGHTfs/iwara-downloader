@@ -47,7 +47,7 @@
 </header>
 
 <!-- 2026-08-26：未设置密码 → 只警告、可直接使用 -->
-<div id="noPwdWarn" style="display:none;background:#fff3cd;color:#664d03;padding:8px 16px;text-align:center;font-size:13px">
+<div id="noPwdWarn" class="alert-warn" role="status" hidden>
   <span data-icon="alert"></span> 尚未设置访问密码 —— 当前局域网内任何人可访问本服务（设置页可修改密码）。
 </div>
 
@@ -72,7 +72,7 @@
   <div class="modal">
     <div class="modal-head">
       <b>选择下载目录</b>
-      <button class="ghost" id="browseClose" type="button"><span data-icon="x"></span></button>
+      <button class="ghost" id="browseClose" type="button" title="关闭" aria-label="关闭"><span data-icon="x"></span></button>
     </div>
     <div class="browse-path" id="browsePath"></div>
     <div class="browse-list" id="browseList"></div>

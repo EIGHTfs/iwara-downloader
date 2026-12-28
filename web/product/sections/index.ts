@@ -9,7 +9,7 @@ export const html = `
         <button class="primary" id="exportIndexBtn" type="button">${icon("download")} 导出索引</button>
         <button class="ghost" id="importIndexBtn" type="button">${icon("upload")} 导入索引</button>
         <button class="ghost" id="scanIndexBtn" type="button">扫描下载目录</button>
-        <input type="file" id="importIndexFile" accept=".json,application/json" style="display:none">
+        <input type="file" id="importIndexFile" accept=".json,application/json" aria-label="导入索引 json" style="display:none">
       </div>
       <div class="status" id="indexStatus"></div>
     </div>
