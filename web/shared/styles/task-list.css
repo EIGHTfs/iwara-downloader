@@ -58,3 +58,5 @@ a.mm-play-btn:hover { border-color: var(--primary); color: var(--primary); }
   line-height: 1.3;
   white-space: nowrap;
 }
+/* 行内速度（图标 + 数值）：独立 HTML 片段，不能塞进会被转义的 statusText */
+.row-speed { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }

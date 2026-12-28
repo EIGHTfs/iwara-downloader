@@ -1,6 +1,6 @@
 .container { max-width: 1080px; margin: 0 auto; padding: 16px; }
 
-/* 选项卡：桌面顶部等分分段控件；手机改底部固定导航（见 mobile.css） */
+/* 选项卡：桌面顶部等分分段控件；手机改底部浮动导航（见 mobile.css） */
 .tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
@@ -43,35 +43,244 @@
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .row.mt, .mt { margin-top: 10px; }
 
-/* 按钮外观同时作用于 <button> 与 .btn（<a> 当按钮用）。
-   状态：default / hover（描边转主色）/ active（按压缩放）/ disabled。 */
+/* ============================================================
+   按钮体系：角色（primary 主操作 / ghost 次操作 / danger 红字 /
+   .text-button 文字按钮）· 形状：桌面右下 8px 切角，手机胶囊 ·
+   状态：hover / active（按压缩放）/ focus-visible / disabled
+   ============================================================ */
 button,
 .btn {
+  --button-cut: 8px;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
   background: var(--card2);
   color: var(--text);
   cursor: pointer;
   font-size: 13px;
+  font-weight: 600;
   font-family: inherit;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--button-cut)), calc(100% - var(--button-cut)) 100%, 0 100%);
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+button:hover, .btn:hover { background: var(--hover-bg); }
+button:active, .btn:active { transform: scale(.97); }
+button:focus-visible, .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+a.btn, a.ghost { text-decoration: none; }
+
+/* 次操作：浅主色底 */
+button.ghost, .btn.ghost, a.ghost {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--text);
+}
+button.ghost:hover, .btn.ghost:hover, a.ghost:hover { background: color-mix(in srgb, var(--primary) 20%, var(--card)); }
+
+/* 主操作：每区只能有一个 */
+button.primary, .btn.primary { background: var(--primary); color: var(--on-primary); }
+button.primary:hover, .btn.primary:hover { background: var(--primary); filter: brightness(1.08); }
+/* 完成类操作并入主色（不再单独用绿色填充） */
+button.success, .btn.success { background: var(--primary); color: var(--on-primary); }
+button.success:hover, .btn.success:hover { background: var(--primary); filter: brightness(1.08); }
+/* 危险操作：红字，不填红底 */
+button.danger, .btn.danger { background: transparent; color: var(--fail); }
+button.danger:hover, .btn.danger:hover { background: color-mix(in srgb, var(--fail) 10%, transparent); }
+button:disabled, .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; filter: none; }
+
+/* 文字按钮：低频辅助操作（无底无框，hover 才出底） */
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  clip-path: none;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.text-button:hover { color: var(--text); background: var(--hover-bg); }
+.text-button.danger-text { color: var(--fail); }
+
+/* 「⋯」更多操作菜单（<details class="menu-details">）：低频按钮收进来，点外部自动收起（shared/src/index.ts） */
+.menu-details { position: relative; }
+.menu-details > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  user-select: none;
+}
+.menu-details > summary::-webkit-details-marker { display: none; }
+.menu-details > summary:hover { background: var(--hover-bg); color: var(--text); }
+.menu-details .menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: var(--z-dropdown);
+  min-width: 160px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+.menu-details .menu-panel > button { justify-content: flex-start; width: 100%; }
+
+/* 对话框（原生 <dialog>，如「添加游戏」）：点遮罩/按钮关闭 */
+.app-dialog {
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  width: min(520px, calc(100vw - 24px));
+  max-height: 85vh;
+  box-shadow: var(--shadow-3);
+}
+.app-dialog::backdrop { background: var(--overlay); }
+.app-dialog .app-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px 8px;
+}
+.app-dialog .app-dialog-head h3 { margin: 0; font-size: 16px; }
+.app-dialog .app-dialog-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+
+/* ============================================================
+   激活按钮（替代复选框）：<label class="toggle-button"><input type="checkbox">文案</label>
+   原生框隐藏，整块按钮随 :checked 进入激活态（有激活态就不再画框）。
+   ============================================================ */
+.toggle-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
-button:hover, .btn:hover { border-color: var(--primary); }
-button:active, .btn:active { transform: scale(.97); }
-a.btn, a.ghost { text-decoration: none; }
-button.ghost, .btn.ghost, a.ghost {
-  background: var(--card2); border: 1px solid var(--border); color: var(--text);
+.toggle-button:hover { background: var(--hover-bg); }
+.toggle-button:active { transform: scale(.97); }
+.toggle-button > input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
-button.primary, .btn.primary { background: linear-gradient(135deg, var(--primary), var(--accent2)); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
-button.success, .btn.success { background: var(--success); color: var(--on-success); border-color: var(--success); }
-button.danger, .btn.danger { background: var(--fail); color: var(--on-fail); border-color: var(--fail); }
-button:disabled, .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.toggle-button > input[type="checkbox"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.toggle-button:has(input:checked) {
+  background: color-mix(in srgb, var(--primary) 14%, var(--card));
+  border-color: var(--primary);
+  color: var(--accent2);
+  font-weight: 600;
+}
+
+/* ============================================================
+   分段控件（三选一：搜索通道）
+   ============================================================ */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 3px;
+  background: var(--card2);
+  border-radius: var(--radius-lg);
+}
+.segmented > button {
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  clip-path: none;
+  cursor: pointer;
+}
+.segmented > button:hover { color: var(--text); background: transparent; }
+.segmented > button[aria-selected="true"] {
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-1);
+}
+
+/* ============================================================
+   设置折叠分组（<details class="setting-group">）
+   ============================================================ */
+.setting-group {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.setting-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.setting-group > summary::-webkit-details-marker { display: none; }
+.setting-group > summary .setting-group-title { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; text-align: left; }
+.setting-group > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+  flex: none;
+}
+.setting-group[open] > summary::after { transform: rotate(-135deg); }
+.setting-group > summary .summary-meta { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 400; }
+.setting-group > .group-body { padding: 4px 14px 14px; border-top: 1px solid var(--border); }
+.setting-group > .group-body > .card { border: 0; padding: 0; margin: 0; background: transparent; }
 
 input, select, textarea {
   padding: 6px 10px;
@@ -105,4 +314,7 @@ textarea { resize: vertical; max-width: 100%; }
   .input-keyword, .input-role, .input-game-search, .input-game-id, .input-hash,
   .input-hash-search, .input-en, .input-zh, .input-concurrency { width: 100%; }
   .select-game, .select-removal { max-width: 100%; width: 100%; }
+  /* 手机：按钮改胶囊（取消切角） */
+  button, .btn { --button-cut: 0; border-radius: 999px; clip-path: none; }
+  .toggle-button { min-height: 44px; }
 }

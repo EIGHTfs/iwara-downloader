@@ -44,6 +44,12 @@ export async function boot(manifest: ProductManifest): Promise<KernelContext> {
   bindTheme(manifest.brand.themeKey || manifest.brand.prefix + "-theme");
   bindLogout();
   bindTopbarMenu();
+  // 「⋯」更多菜单（details.menu-details）：点面板外部自动收起
+  document.addEventListener("click", (event) => {
+    document.querySelectorAll("details.menu-details[open]").forEach((menu) => {
+      if (!menu.contains(event.target as Node)) menu.removeAttribute("open");
+    });
+  });
 
   // 3) 声明式挂载：tabs → settings sections → 产品后置初始化
   for (const tab of manifest.tabs) {

@@ -69,12 +69,51 @@
     gap: 4px;
   }
 
-  .item { flex-wrap: wrap; align-items: flex-start; padding: 8px 12px; gap: 4px 8px; }
-  .item .icon { width: 20px; line-height: 1.45; }
-  .item > span:nth-child(2) { flex-basis: 100%; }
-  .item .status-text { flex-basis: 100%; margin-left: 0; text-align: left; padding-left: 28px; }
+  /* 任务列表行：图标 | 名称+进度条+大小 / 状态+速度+操作 | 缩略图（三列网格，手机重排） */
+  .item {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon name thumb"
+      "icon status thumb";
+    gap: 4px 8px;
+    align-items: start;
+    padding: 10px 12px;
+  }
+  .item > .icon { grid-area: icon; width: 22px; text-align: center; line-height: 1.5; }
+  .item > .item-name { grid-area: name; min-width: 0; }
+  .item > .status-text {
+    grid-area: status;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-left: 0;
+    max-width: none;
+    text-align: left;
+    padding-left: 0;
+    word-break: break-word;
+  }
+  .item > .row-thumb { grid-area: thumb; align-self: start; }
+  .item .row-size { text-align: left; }
   .mod-group-head { flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; }
   .mod-group-dir { max-width: 100%; text-align: left; }
-  .result-item { flex-wrap: wrap; }
-  .result-item .name { flex-basis: 100%; min-width: 0; word-break: break-word; }
+
+  /* 搜索结果行：勾选（36px 点击区）| 名称 + 徽标 / 两条 meta */
+  .result-item {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check name badge"
+      "check meta1 meta2";
+    column-gap: 8px;
+    row-gap: 2px;
+    align-items: center;
+    padding: 10px 12px;
+  }
+  .result-item > input[type="checkbox"] { grid-area: check; align-self: center; }
+  .result-item > .badge { grid-area: badge; justify-self: end; }
+  .result-item > .name { grid-area: name; min-width: 0; word-break: break-word; }
+  .result-item > .meta:nth-last-child(2) { grid-area: meta1; }
+  .result-item > .meta:last-child { grid-area: meta2; justify-self: end; }
 }

@@ -8,13 +8,52 @@
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 .result-item:hover { background: var(--hover-bg); }
+/* 选中态 = 整行高亮 + 左侧竖条（不再画多选框的方框） */
+.result-item:has(input:checked) {
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  box-shadow: inset 3px 0 0 var(--primary);
+}
 .result-item .name { flex: 1; }
 .result-item a { color: var(--primary); text-decoration: none; }
 .result-item .meta { color: var(--muted); font-size: 12px; }
-.badge { padding: 1px 8px; border-radius: 999px; font-size: 11px; }
+/* 勾选输入本体透明，只留点击区；选中与否由整行高亮 + 勾形图标表达 */
+.result-item input[type="checkbox"] {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.result-item input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 5px;
+  margin: -4px 0 0 -6px;
+  border-left: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  opacity: .35;
+  transition: opacity var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.result-item input[type="checkbox"]:checked::after { border-color: var(--primary); opacity: 1; }
+.result-item input[type="checkbox"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.badge { padding: 1px 8px; border-radius: 999px; font-size: 12px; }
 .badge.nsfw { background: var(--tint-err-bg); color: var(--fail); }
 .badge.normal { background: var(--tint-ok-bg); color: var(--success); }
 /* 已下载 / 未下载 这类实心状态徽标（放在任意底色上都有足够对比度） */
 .badge.badge-ok { background: var(--success); color: var(--on-success); }
 .badge.badge-off { background: var(--card2); color: var(--muted); }
 .empty { color: var(--muted); text-align: center; padding: 24px; }
+@media (max-width: 899px) {
+  .result-item input[type="checkbox"] { width: 36px; height: 36px; min-height: 36px; }
+}
