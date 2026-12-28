@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================
-// page-shot.mjs —— 通用网页截图脚本（模板下发件，下游**可选接入**）
+// page-shot.mjs —— 通用网页截图脚本（下游可选接入）
 //
 // 用途：改完前端后做「真实渲染自检」——自动登录 + 逐个标签页截图 + 收集前端错误，
 //   而不是只 curl 看 HTML（curl 拿不到 JS 渲染后的页面）。
@@ -34,7 +34,7 @@
 //   例：--redact-text "gamebanana\\.com|\\.zip|/volume|来自" --redact-images --redact-exclude ".topbar img,.logo"
 //   --timeout <ms>      单步超时（默认 30000）
 //   --theme dark|light  截图前切主题（dark/night、light/day 都认）；默认点 `#themeBtn` 切换，
-//                       可用 --theme-toggle 指定按钮选择器（模板家族统一：data-theme="night" + #themeBtn）
+//                       可用 --theme-toggle 指定按钮选择器（统一约定：data-theme="night" + #themeBtn）
 //
 // 浏览器来源（与 headless-browser-env.mjs 同一套约定，无需硬编码路径）：
 //   ① 环境变量 DSH_PAGE_CHROME / DSH_PAGE_LIBS / DSH_PAGE_FONTCONF / DSH_PAGE_PWROOT
@@ -62,7 +62,7 @@ if (has("help") || argv.includes("-h")) {
   process.exit(0);
 }
 
-// ---------- 项目根与端口（脚本位于 <repo>/scripts/ 或模板里的 templates/tools/） ----------
+// ---------- 项目根与端口（脚本位于 <repo>/scripts/） ----------
 function findRepoRoot() {
   let dir = path.dirname(new URL(import.meta.url).pathname);
   for (let i = 0; i < 4; i++) {
@@ -230,7 +230,7 @@ const errors = [];
   console.log("\n① 打开 " + BASE);
   await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: TIMEOUT });
 
-  // 自动登录：页面上有 #pwd 就填密码提交（模板家族统一用 #pwd/#btn）
+  // 自动登录：页面上有 #pwd 就填密码提交（统一约定用 #pwd/#btn）
   if (await page.$("#pwd")) {
     if (!PASSWORD) { console.log("  ⚠ 页面要求登录但未提供 --password/PAGE_SHOT_PWD，跳过登录"); }
     else {
@@ -243,7 +243,7 @@ const errors = [];
     }
   }
   await page.waitForTimeout(1000);
-  // 主题切换：按 --theme 切到夜间/白天（模板家族统一 data-theme="night" + #themeBtn）
+  // 主题切换：按 --theme 切到夜间/白天（统一约定 data-theme="night" + #themeBtn）
   if (WANT_NIGHT !== null) {
     const isNight = () => page.evaluate(() => document.documentElement.getAttribute("data-theme") === "night");
     let cur = await isNight().catch(() => false);

@@ -16,6 +16,28 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_NAME="$(basename "$ROOT")"
 SERVER_DIR="$ROOT/server"
 
+# ---------- 启动脚本两阶段自更新 ----------
+# 自动更新不覆盖正在运行的启动脚本（见 server/shared/update/auto-update.js 的排除清单）：
+# 新版先写成 <脚本>.new，等下次运行本脚本时才校验并原子换入，本轮重启仍由旧脚本完成。
+# 换入的是本文件就 exec 重新以新版继续运行；语法校验不过则丢弃 .new、保留旧版。
+_START_SCRIPT_REPLACED=0
+for _new in "$ROOT/start.sh.new" "$ROOT/start-linux.sh.new" "$ROOT/start-macos.sh.new"; do
+  [ -f "$_new" ] || continue
+  _target="${_new%.new}"
+  if bash -n "$_new" 2>/dev/null; then
+    if mv -f "$_new" "$_target" 2>/dev/null; then
+      echo "启动脚本已换入新版：$(basename "$_target")" >&2
+      [ "$_target" = "$ROOT/start.sh" ] && _START_SCRIPT_REPLACED=1
+    fi
+  else
+    echo "启动脚本新版语法校验失败，保留旧版：$(basename "$_target")" >&2
+    rm -f "$_new" 2>/dev/null
+  fi
+done
+if [ "$_START_SCRIPT_REPLACED" = "1" ]; then
+  exec bash "$ROOT/start.sh" "$@"
+fi
+
 # ---------- 数据根：写路径一律不许落在包目录里 ----------
 # 为什么不能直接 PID_FILE="$ROOT/xxx.pid"：装成 npm 包后 ROOT=<...>/node_modules/<pkg>，
 #   PID/日志/配置全落进包目录 ⇒ 升级即丢（npm 整体替换该目录），且包目录可能只读。
@@ -40,7 +62,7 @@ LOG_FILE="$DATA_ROOT/logs/server.log"
 # 与服务端同源：config.json 在 <数据根>/server/ 下（见 server/config.js）
 CONFIG_FILE="$DATA_ROOT/server/config.json"
 # 默认端口：优先读 server/config.schema.json 的 port.default —— 各项目端口不同
-#   （gallery 8081、gbmd/iwara 8642），通用脚本不该写死某一个项目的端口。
+#   （gallery 8081、GameBanana/iwara 8642），通用脚本不该写死某一个项目的端口。
 #   读不到（未声明/无 schema）才回落到 8642。
 SCHEMA_PORT=""
 if [ -f "$ROOT/server/config.schema.json" ]; then
@@ -67,7 +89,7 @@ dim()  { printf '%s%s%s\n' "$C_DIM" "$*" "$C_RESET"; }
 
 # 历史 PID 位置（迁移兼容）：老版本把这些 PID 落在 server/ 或 /tmp。
 # 只按「本项目名」枚举，不硬编码具体项目——否则换项目名后这里就成了死代码
-# （曾写死 gbmd.pid / gbmd-macos.pid，别的项目复用时既清不掉旧 PID 也读不到）。
+# （曾写死 GameBanana.pid / GameBanana-macos.pid，别的项目复用时既清不掉旧 PID 也读不到）。
 legacy_pid_files() {
   printf '%s\n' \
     "$SERVER_DIR/app.pid" \

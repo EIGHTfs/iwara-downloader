@@ -1,5 +1,5 @@
 // ============================================================
-// test/p0-smoke.test.cjs —— P0 基建冒烟（下载器系通用模板）
+// test/p0-smoke.test.cjs —— P0 基建冒烟（下载器系通用基建）
 // 断言：cjs-bootstrap 让 server .js 以 CJS 加载 + 项目核心模块可 require。
 // 项目复制后可把 CORE_MODULES 换成自己的核心模块（config/lib/routes 等）。
 // 运行：node --test test/

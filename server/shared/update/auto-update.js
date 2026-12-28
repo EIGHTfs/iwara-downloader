@@ -173,7 +173,7 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
     "start-macos.sh",
     "start-windows.bat",
     // server/boot.cjs 原也在此列（怕被远端旧版覆盖导致起不来）。2026-10-08 移出：
-    // 它是零依赖启动器，权威源在本模板（清单 src → server/boot.cjs），继续排除会让它的修复
+    // 它是零依赖启动器，权威源就是 server/boot.cjs，继续排除会让它的修复
     // （进程级 uncaughtException/unhandledRejection 兜底）永远进不到部署端。
     // 安全性：更新是「先落盘校验 → 再重启」，boot.cjs 在重启时才被加载，写坏也只会落到下一轮。
     "server/setup.sh",
@@ -638,6 +638,8 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
       }
       // 安全复制：覆盖/新增代码，绝不触碰运行态与敏感文件，也不删除目标多余文件
       copyTreeSafe(extractDir, ROOT_DIR);
+      // 启动脚本不进覆盖（排除清单），走两阶段：新版写成 <脚本>.new，下次启动时脚本自己换入
+      stageStartScripts(extractDir);
       // 恢复脚本可执行位（git 模式不需要，tarball 里 *.sh 可能是 644）
       chmodScripts(ROOT_DIR);
       // 清理临时目录
@@ -722,6 +724,40 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
     for (const rel of scripts) {
       const f = path.join(rootDir, rel);
       try { if (fs.existsSync(f)) fs.chmodSync(f, 0o755); } catch (_) {}
+    }
+  }
+
+  // 启动脚本两阶段更新（2026-12-28）：start*.sh 在 GITHUB_EXCLUDE 里（正在运行的脚本不能
+  // 被覆盖），但它的新版要能下发。做法：新版先写成 <脚本>.new，不动正在跑的这份；
+  // 下次运行 start.sh 时由脚本自己 bash -n 校验 + 原子换入（见 start.sh 头部那段）。
+  // 本轮重启仍由旧脚本执行，新脚本最晚下一轮生效。
+  const START_SCRIPTS_STAGED = ["start.sh", "start-linux.sh", "start-macos.sh"];
+  function stageStartScripts(srcDir, rootDir) {
+    const targetRoot = rootDir || ROOT_DIR;
+    for (const rel of START_SCRIPTS_STAGED) {
+      const src = path.join(srcDir, rel);
+      const dst = path.join(targetRoot, rel);
+      let srcBuf;
+      try { srcBuf = fs.readFileSync(src); } catch (_) { continue; }
+      let oldBuf = null;
+      try { oldBuf = fs.readFileSync(dst); } catch (_) {}
+      if (!oldBuf) {
+        // 目标不存在（首次拉起的部署）→ 直接落正式文件，无「正在运行的脚本」要保护
+        try { fs.copyFileSync(src, dst); try { fs.chmodSync(dst, 0o755); } catch (_) {} } catch (_) {}
+        continue;
+      }
+      if (oldBuf.equals(srcBuf)) {
+        // 目标已同内容 → 清掉可能残留的 .new，避免无意义换入
+        try { fs.rmSync(dst + ".new", { force: true }); } catch (_) {}
+        continue;
+      }
+      try {
+        fs.writeFileSync(dst + ".new", srcBuf);
+        try { fs.chmodSync(dst + ".new", 0o755); } catch (_) {}
+        _log(`启动脚本新版已暂存待下次启动换入: ${rel}.new`);
+      } catch (e) {
+        _log(`暂存启动脚本失败 ${rel}.new: ${(e && e.message) || e}`);
+      }
     }
   }
 
@@ -899,7 +935,7 @@ function createAutoUpdate(opts) { // dsh-skip-func-length 既有超长工厂函�
   return {
     start, stop, getStatus, scheduleRestart, doRestart, setShutdownHook,
     checkGitHubUpdate, applyPendingUpdate, getGitHubRefSha, getGitHubLatest,
-    applyGitHubUpdate, isExcluded, copyTreeSafe,
+    applyGitHubUpdate, isExcluded, copyTreeSafe, stageStartScripts,
     // 间隔与退避（纯函数，无副作用）—— 导出给 test/ 直接验证，
     // 避免测试为了取值去真的启动监控（那会触发 git pull / GitHub 请求）
     normInterval, intervalMsWithBackoff,

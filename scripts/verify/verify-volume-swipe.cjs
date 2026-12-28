@@ -70,7 +70,7 @@ const { JSDOM } = require("jsdom");
   document.querySelector("#player").appendChild(player);
   document.body.appendChild(player);
 
-  // enhance.js 已通过内联 <script> 注入（见上方模板），enhancePlayer 进 window 全局
+  // enhance.js 已通过内联 <script> 注入（见上方 HTML），enhancePlayer 进 window 全局
   check("enhancePlayer 全局可见", typeof win.enhancePlayer === "function", typeof win.enhancePlayer);
   win.enhancePlayer(art);
 

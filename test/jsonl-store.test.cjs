@@ -10,10 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-// 同一份测试在两个位置跑：
-//   组装后的项目里 → test/…，库在 server/shared/store/、脚本在 scripts/
-//   模板仓库里     → templates/_downloader/test/…，库在 templates/js/server/shared/store/、脚本在 templates/tools/
-// 两条候选路径都试，避免因布局差异跑不起来。
+// 库与脚本可能在不同目录布局：两条候选路径都试，避免因布局差异跑不起来。
 function pick(...cands) {
   for (const p of cands) {
     try { if (fs.existsSync(p)) return require(p); } catch (_) {}

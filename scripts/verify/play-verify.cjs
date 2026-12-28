@@ -1,4 +1,4 @@
-// iwara-downloader 播放页（_iwara-style 模板）完整行为验证脚本
+// iwara-downloader 播放页完整行为验证脚本
 // 覆盖：播放器配置 / 倍速按钮循环 / 列表排序（互斥维度+正倒序）/ 文件夹分组折叠 /
 //       自动连播 / 点击即播 / 长按 3x 快进 / 长按抑制设置菜单 / 左右拖动进度条 seek / 短按单击暂停
 //
@@ -28,7 +28,7 @@ function check(name, ok, detail) {
   if (!ok) fail.push(name);
 }
 
-(async () => {
+(async () => { // dsh-skip-func-length 播放页行为验证：整段一个 IIFE 按行为顺序逐项断言，不拆
   const browser = await chromium.launch({
     executablePath: CHROME,
     headless: true,

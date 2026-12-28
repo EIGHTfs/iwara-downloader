@@ -1,4 +1,4 @@
-// 模板通用局部刷新模块验证：partial-refresh.js 的 patchList/patchText/patchAttr
+// 通用局部刷新模块验证：partial-refresh.js 的 patchList/patchText/patchAttr
 // 运行：NODE_PATH=<.pwviewer/node_modules> tool/node/bin/node test/verify-partial-refresh.cjs
 // 覆盖：行复用不重建（DOM 节点引用不变）、增量更新、差集删除、新增行、key 特殊字符转义
 "use strict";

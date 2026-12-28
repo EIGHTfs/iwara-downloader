@@ -26,8 +26,8 @@
 const fs = require("fs");
 const path = require("path");
 
-// 定位通用存储层：组装后脚本在 <项目>/scripts/、库在 <项目>/server/shared/store/；
-// 在模板仓库内直接跑时库还在 templates/js/server/shared/store/。两条相对路径都试，避免因布局差异跑不起来。
+// 定位通用存储层：脚本在 <项目>/scripts/、库在 <项目>/server/shared/store/。
+// 两条相对路径都试，避免因布局差异跑不起来。
 function requireStore() {
   const candidates = [
     path.join(__dirname, "..", "server", "shared", "store", "jsonl-store.js"),

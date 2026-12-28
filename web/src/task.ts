@@ -145,7 +145,7 @@ export function rowDisplayName(it) {
 }
 
 export function ensureTaskRow(listEl, it) {
-  // 2026-09-21：行骨架创建收敛进模板通用局部刷新模块 partial-refresh.js 的 patchList；
+  // 2026-09-21：行骨架创建收敛进通用局部刷新模块 partial-refresh.js 的 patchList；
   // 这里保留为 createRow 回调（只建骨架；查行/复用/差集删除交给 patchList）。
   const row = document.createElement("div");
   row.className = "item";
@@ -159,9 +159,9 @@ export function ensureTaskRow(listEl, it) {
 
 export function renderTask(task) {
   // 2026-09-03 修改：任务列表按行更新，不再每 1.5s innerHTML 整表重绘。
-  // 2026-09-21：重绘骨架收敛进模板通用 partial-refresh.js（patchList：按 data-task-id
+  // 2026-09-21：重绘骨架收敛进通用 partial-refresh.js（patchList：按 data-task-id
   //   复用行、renderRow 只更新变化行、差集删除旧行）——与 gbmd 指纹缓存思路一致，
-  //   口径统一到模板层，iwara/gbmd/gallery 共用一份。
+  //   口径统一到同一份实现，iwara/gbmd/gallery 共用。
   const items = renderTaskHeader(task);
   if (!items || !items.length) return;
 
