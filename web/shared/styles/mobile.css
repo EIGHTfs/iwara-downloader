@@ -1,6 +1,21 @@
 /* 手机 / 窄屏（≤899px）：tabs 改底部浮动导航（磨砂透镜）、控件 44px、表单改竖排满宽。
    顶栏的手机样式在 topbar.css 的 @media (max-width: 899px) 里。 */
 @media (max-width: 899px) {
+  /* 应用壳（只对带底部导航 #tabs 的页面生效）：页面整体不滚，内容在 .container 内部滚。
+     这样 Android 浏览器地址栏不会随滚动隐藏/出现，底部固定导航不会随之错位或变宽。 */
+  body:has(#tabs) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  body:has(#tabs) > .app-bar { flex: none; }
+  body:has(#tabs) > .container {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
   .container { padding: 12px; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   .card { padding: 12px; }
 
