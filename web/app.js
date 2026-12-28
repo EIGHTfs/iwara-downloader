@@ -63,6 +63,7 @@ var IwaraWeb = (() => {
   var searchPollTimer = null;
   var taskPollTimer = null;
   var _toastTimer = null;
+  var brand = null;
   function setSettings(value) {
     settings = value;
   }
@@ -77,6 +78,9 @@ var IwaraWeb = (() => {
   }
   function setToastTimer(value) {
     _toastTimer = value;
+  }
+  function setBrand(value) {
+    brand = value;
   }
 
   // web/shared/src/utils.ts
@@ -220,6 +224,7 @@ var IwaraWeb = (() => {
 
   // web/shared/src/index.ts
   async function boot(manifest2) {
+    setBrand(manifest2.brand);
     const ctx = {
       api,
       toast: (msg, kind) => showToast(msg, kind),
@@ -441,6 +446,116 @@ var IwaraWeb = (() => {
     }
   }
 
+  // web/shared/src/search-shell.ts
+  function bindSearchShell(strategy) {
+    bindSearchDates();
+    bindSearchStopClear(strategy);
+    bindSearchExportImport(strategy);
+    bindSearchSelectAll(strategy);
+    bindSearchSave();
+  }
+  function localDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function bindSearchDates() {
+    const today = window.SearchDateRange && SearchDateRange.todayYmd() || localDate(/* @__PURE__ */ new Date());
+    if ($("#searchStart") && !$("#searchStart").value) $("#searchStart").value = today;
+    if ($("#searchEnd") && !$("#searchEnd").value) $("#searchEnd").value = today;
+    if (window.SearchDateRange && $("#searchStart") && $("#searchEnd")) {
+      SearchDateRange.bindInputs($("#searchStart"), $("#searchEnd"), function() {
+        setStatus($("#searchStatus"), "已自动修正日期范围");
+      });
+    }
+    $("#earliestBtn").addEventListener("click", () => {
+      $("#searchStart").value = window.SearchDateRange && SearchDateRange.EARLIEST || "2000-01-01";
+      if (window.SearchDateRange && $("#searchEnd")) {
+        const r = SearchDateRange.enforceDateRules($("#searchStart").value, $("#searchEnd").value);
+        $("#searchStart").value = r.startDate;
+        $("#searchEnd").value = r.endDate;
+      }
+      setStatus($("#searchStatus"), "开始日期已设为最早（2000-01-01）");
+    });
+  }
+  function bindSearchStopClear(strategy) {
+    $("#stopSearchBtn").addEventListener("click", async () => {
+      await api("/api/search/stop", "POST", {});
+      $("#stopSearchBtn").style.display = "none";
+      $("#searchBtn").disabled = false;
+      setStatus($("#searchStatus"), "已停止搜索（保留已找到的结果）");
+    });
+    $("#clearSearchBtn").addEventListener("click", async () => {
+      setSearchResults([]);
+      strategy.renderResults(true);
+      await api("/api/search/clear", "POST", {});
+      setStatus($("#searchStatus"), "列表已清空");
+    });
+  }
+  function bindSearchExportImport(strategy) {
+    $("#exportSearchBtn").addEventListener("click", async () => {
+      try {
+        const r = await fetch("/api/search/export", withAuth({}));
+        if (r.status === 401) {
+          location.href = "/login.html";
+          return;
+        }
+        const blob = await r.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${brand.prefix}-search-records-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.jsonl`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        setStatus($("#searchStatus"), "已导出搜索记录 JSONL", "ok");
+      } catch (e) {
+        setStatus($("#searchStatus"), "导出失败: " + e.message, "err");
+      }
+    });
+    $("#importSearchBtn").addEventListener("click", () => {
+      $("#importSearchFile").click();
+    });
+    $("#importSearchFile").addEventListener("change", async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      setStatus($("#searchStatus"), "正在导入 " + file.name + " …");
+      try {
+        const text = await file.text();
+        if (!text.trim()) {
+          setStatus($("#searchStatus"), "导入失败: 文件是空的", "err");
+          ev.target.value = "";
+          return;
+        }
+        const r = await api("/api/search/import", "POST", { json: text });
+        if (r.ok !== true) throw new Error(r.error || "导入失败");
+        const c = await api("/api/search/cache");
+        if (c.ok && c.cache && c.cache.results) {
+          setSearchResults(c.cache.results);
+          strategy.renderResults(true);
+        }
+        setStatus($("#searchStatus"), `✅ 导入完成：新增 ${r.added} 条，覆盖 ${r.replaced} 条，当前共 ${r.total} 条`, "ok");
+      } catch (e) {
+        setStatus($("#searchStatus"), "导入失败: " + e.message, "err");
+      } finally {
+        ev.target.value = "";
+      }
+    });
+  }
+  function bindSearchSelectAll(strategy) {
+    $("#selectAllBtn").addEventListener("click", () => strategy.selectAll());
+    $("#selectNoneBtn").addEventListener("click", () => {
+      document.querySelectorAll("#searchResultList input[type=checkbox]").forEach((cb) => cb.checked = false);
+    });
+  }
+  function bindSearchSave() {
+    $("#saveSearchBtn").addEventListener("click", async () => {
+      try {
+        const r = await api("/api/search/save", "POST", { results: searchResults });
+        if (r.ok !== true) throw new Error(r.error || "保存失败");
+        setStatus($("#searchStatus"), `✅ 已保存 ${r.total} 条到 search_cache.json`, "ok");
+      } catch (e) {
+        setStatus($("#searchStatus"), "保存失败: " + e.message, "err");
+      }
+    });
+  }
+
   // web/src/utils.ts
   function updateSpeedHud(task) {
     const el = $("#speedHud");
@@ -491,9 +606,6 @@ var IwaraWeb = (() => {
     const u = v && v.user || {};
     return u.name || u.username || v.author || "";
   }
-  function localDate(d) {
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
   function applyRatingFilter(list) {
     const wantNormal = $("#filterNormal") ? $("#filterNormal").checked : true;
     const wantNsfw = $("#filterNsfw") ? $("#filterNsfw").checked : true;
@@ -501,33 +613,13 @@ var IwaraWeb = (() => {
     return list.filter((it) => videoNsfw(it) ? wantNsfw : wantNormal);
   }
   function bindSearch() {
-    bindSearchDates();
     bindKwSearch();
     bindDateSearch();
-    bindSearchStopClear();
-    bindSearchExportImport();
-    bindSearchSelectAll();
-    bindSearchSave();
-    bindSearchDownloadSelected();
-  }
-  function bindSearchDates() {
-    const today = window.SearchDateRange && SearchDateRange.todayYmd() || localDate(/* @__PURE__ */ new Date());
-    if ($("#searchStart") && !$("#searchStart").value) $("#searchStart").value = today;
-    if ($("#searchEnd") && !$("#searchEnd").value) $("#searchEnd").value = today;
-    if (window.SearchDateRange && $("#searchStart") && $("#searchEnd")) {
-      SearchDateRange.bindInputs($("#searchStart"), $("#searchEnd"), function() {
-        setStatus($("#searchStatus"), "已自动修正日期范围");
-      });
-    }
-    $("#earliestBtn").addEventListener("click", () => {
-      $("#searchStart").value = window.SearchDateRange && SearchDateRange.EARLIEST || "2000-01-01";
-      if (window.SearchDateRange && $("#searchEnd")) {
-        const r = SearchDateRange.enforceDateRules($("#searchStart").value, $("#searchEnd").value);
-        $("#searchStart").value = r.startDate;
-        $("#searchEnd").value = r.endDate;
-      }
-      setStatus($("#searchStatus"), "开始日期已设为最早（2000-01-01）");
+    bindSearchShell({
+      renderResults: renderSearchResults,
+      selectAll: () => bindSelectAll("#searchResultList", searchResults)
     });
+    bindSearchDownloadSelected();
   }
   function bindKwSearch() {
     $("#kwSearchBtn").addEventListener("click", runSearch);
@@ -588,76 +680,6 @@ var IwaraWeb = (() => {
       }
     });
   }
-  function bindSearchStopClear() {
-    $("#stopSearchBtn").addEventListener("click", async () => {
-      await api("/api/search/stop", "POST", {});
-      $("#stopSearchBtn").style.display = "none";
-      $("#searchBtn").disabled = false;
-      setStatus($("#searchStatus"), "已停止搜索（保留已找到的结果）");
-    });
-    $("#clearSearchBtn").addEventListener("click", async () => {
-      setSearchResults([]);
-      renderSearchResults();
-      await api("/api/search/clear", "POST", {});
-      setStatus($("#searchStatus"), "列表已清空");
-    });
-  }
-  function bindSearchExportImport() {
-    $("#exportSearchBtn").addEventListener("click", async () => {
-      try {
-        const r = await fetch("/api/search/export", { credentials: "same-origin" });
-        if (r.status === 401) {
-          location.href = "/login.html";
-          return;
-        }
-        const blob = await r.blob();
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = BRAND.prefix + "-search-records-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".jsonl";
-        a.click();
-        URL.revokeObjectURL(a.href);
-        setStatus($("#searchStatus"), "已导出搜索记录 JSONL", "ok");
-      } catch (e) {
-        setStatus($("#searchStatus"), "导出失败: " + e.message, "err");
-      }
-    });
-    $("#importSearchBtn").addEventListener("click", () => {
-      $("#importSearchFile").click();
-    });
-    $("#importSearchFile").addEventListener("change", async (ev) => {
-      const file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      setStatus($("#searchStatus"), "正在导入 " + file.name + " …");
-      try {
-        const text = await file.text();
-        if (!text.trim()) {
-          setStatus($("#searchStatus"), "导入失败: 文件是空的", "err");
-          ev.target.value = "";
-          return;
-        }
-        const r = await api("/api/search/import", "POST", { json: text });
-        if (!r.ok) throw new Error(r.error || "导入失败");
-        const c = await api("/api/search/cache");
-        if (c.ok && c.cache && c.cache.results) {
-          setSearchResults(c.cache.results);
-          renderSearchResults();
-        }
-        setStatus($("#searchStatus"), "导入完成：新增 " + r.added + " 条，覆盖 " + r.replaced + " 条，当前共 " + r.total + " 条", "ok");
-      } catch (e) {
-        setStatus($("#searchStatus"), "导入失败: " + e.message, "err");
-      } finally {
-        ev.target.value = "";
-      }
-    });
-  }
-  function bindSearchSelectAll() {
-    $("#selectAllBtn").addEventListener("click", () => bindSelectAll("#searchResultList", searchResults));
-    $("#selectNoneBtn").addEventListener("click", () => {
-      document.querySelectorAll("#searchResultList input[type=checkbox]").forEach((c) => {
-        c.checked = false;
-      });
-    });
-  }
   function bindSelectAll(listSel, items) {
     const wantNormal = $("#filterNormal").checked;
     const wantNsfw = $("#filterNsfw").checked;
@@ -665,17 +687,6 @@ var IwaraWeb = (() => {
       const id = cb.dataset.id;
       const it = items.find((x) => videoId(x) === id);
       cb.checked = !!it && (videoNsfw(it) ? wantNsfw : wantNormal);
-    });
-  }
-  function bindSearchSave() {
-    $("#saveSearchBtn").addEventListener("click", async () => {
-      try {
-        const r = await api("/api/search/save", "POST", { results: searchResults });
-        if (r.ok !== true) throw new Error(r.error || "保存失败");
-        setStatus($("#searchStatus"), "已保存 " + r.total + " 条到 search_cache.json", "ok");
-      } catch (e) {
-        setStatus($("#searchStatus"), "保存失败: " + e.message, "err");
-      }
     });
   }
   function bindSearchDownloadSelected() {

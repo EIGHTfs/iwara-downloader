@@ -5,9 +5,11 @@ import { bindTabs, mountPanels, renderTabBar } from "./tabs.ts";
 import { bindTheme } from "./theme.ts";
 import { bindLogout } from "./session.ts";
 import { mountSettingsSections } from "./settings-container.ts";
+import { setBrand } from "./state.ts";
 import type { KernelContext, ProductManifest } from "./types.ts";
 
 export async function boot(manifest: ProductManifest): Promise<KernelContext> {
+  setBrand(manifest.brand);
   const ctx: KernelContext = {
     api,
     toast: (msg, kind) => showToast(msg, kind),
