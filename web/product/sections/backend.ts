@@ -13,8 +13,8 @@ export const html = `
         <label>并发数 <input type="number" id="set-concurrency" min="1" max="32" style="width:70px"></label>
       </div>
       <div class="row mt">
-        <label><input type="checkbox" id="set-dlVideo" checked> 视频</label>
-        <label><input type="checkbox" id="set-dlJson" checked> json（自己生成的索引）</label>
+        <label class="toggle-button"><input type="checkbox" id="set-dlVideo" checked>视频</label>
+        <label class="toggle-button"><input type="checkbox" id="set-dlJson" checked>json（自己生成的索引）</label>
       </div>
       <p class="hint">下载内容只在设置里改；进度页不再改并发。</p>
       <div class="row mt">

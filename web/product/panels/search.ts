@@ -4,8 +4,8 @@ export const html = `
   <h2>搜索视频</h2>
   <p class="hint">关键词搜索对齐官网。默认视频：<code>/search?type=videos&amp;query=&amp;sort=date</code>。选作者：<code>/search?type=users&amp;query=&amp;sort=relevance</code>，此时才加载关注列表，并复用同一个关键词框。关键词与按时间搜索的结果都显示在下方「搜索结果」里。</p>
   <div class="row">
-    <label><input type="checkbox" id="filterNormal" checked> 普通</label>
-    <label><input type="checkbox" id="filterNsfw" checked> R18</label>
+    <label class="toggle-button"><input type="checkbox" id="filterNormal" checked>普通</label>
+    <label class="toggle-button"><input type="checkbox" id="filterNsfw" checked>R18</label>
   </div>
   <div class="row mt">
     <label>类型

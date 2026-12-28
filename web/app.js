@@ -1979,8 +1979,8 @@ var IwaraWeb = (() => {
   <h2>搜索视频</h2>
   <p class="hint">关键词搜索对齐官网。默认视频：<code>/search?type=videos&amp;query=&amp;sort=date</code>。选作者：<code>/search?type=users&amp;query=&amp;sort=relevance</code>，此时才加载关注列表，并复用同一个关键词框。关键词与按时间搜索的结果都显示在下方「搜索结果」里。</p>
   <div class="row">
-    <label><input type="checkbox" id="filterNormal" checked> 普通</label>
-    <label><input type="checkbox" id="filterNsfw" checked> R18</label>
+    <label class="toggle-button"><input type="checkbox" id="filterNormal" checked>普通</label>
+    <label class="toggle-button"><input type="checkbox" id="filterNsfw" checked>R18</label>
   </div>
   <div class="row mt">
     <label>类型
@@ -2066,13 +2066,13 @@ var IwaraWeb = (() => {
       <h2>点赞 / 关注</h2>
       <p class="hint">需已登录 Iwara。下载时自动点赞/关注失败不会中断下载。搜索标注依赖接口返回的 liked 字段。</p>
       <div class="row">
-        <label><input type="checkbox" id="set-showLikedInSearch"> 搜索列表标注已点赞</label>
+        <label class="toggle-button"><input type="checkbox" id="set-showLikedInSearch">搜索列表标注已点赞</label>
       </div>
       <div class="row mt">
-        <label><input type="checkbox" id="set-autoLike"> 下载视频时自动点赞</label>
+        <label class="toggle-button"><input type="checkbox" id="set-autoLike">下载视频时自动点赞</label>
       </div>
       <div class="row mt">
-        <label><input type="checkbox" id="set-autoFollow"> 下载视频时自动关注作者</label>
+        <label class="toggle-button"><input type="checkbox" id="set-autoFollow">下载视频时自动关注作者</label>
       </div>
       <div class="row mt">
         <button class="primary" id="saveLikedBtn" type="button">${icon("save")} 保存点赞/关注设置</button>
@@ -2086,7 +2086,7 @@ var IwaraWeb = (() => {
 <div class="card">
       <h2>播放</h2>
       <div class="row">
-        <label><input type="checkbox" id="set-playPublic" checked> 视频播放公开（选中 = 免登录播放，不选 = 需服务端登录）</label>
+        <label class="toggle-button"><input type="checkbox" id="set-playPublic" checked>视频播放公开（选中 = 免登录播放，不选 = 需服务端登录）</label>
       </div>
       <div class="row mt">
         <button class="primary" id="savePlayBtn" type="button">${icon("save")} 保存播放设置</button>
@@ -2109,8 +2109,8 @@ var IwaraWeb = (() => {
         <label>并发数 <input type="number" id="set-concurrency" min="1" max="32" style="width:70px"></label>
       </div>
       <div class="row mt">
-        <label><input type="checkbox" id="set-dlVideo" checked> 视频</label>
-        <label><input type="checkbox" id="set-dlJson" checked> json（自己生成的索引）</label>
+        <label class="toggle-button"><input type="checkbox" id="set-dlVideo" checked>视频</label>
+        <label class="toggle-button"><input type="checkbox" id="set-dlJson" checked>json（自己生成的索引）</label>
       </div>
       <p class="hint">下载内容只在设置里改；进度页不再改并发。</p>
       <div class="row mt">
