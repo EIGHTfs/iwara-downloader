@@ -118,6 +118,52 @@ function initNoId() {
   }).catch(function () { $("#title").textContent = "加载列表失败"; });
 }
 
+// ═══ 控制条「上一个 / 下一个」按钮（Artplayer 无内置，用 controls.add 自加）═══
+// 顺序与播放列表一致（sortedVideos）；列表首/尾不显示对应按钮，避免点了没反应
+function navNeighbors() {
+  var list = sortedVideos();
+  var idx = -1;
+  for (var i = 0; i < list.length; i++) { if (list[i].id === id) { idx = i; break; } }
+  return { list: list, idx: idx };
+}
+function gotoAdjacent(delta) {
+  var n = navNeighbors();
+  if (n.idx < 0) return;
+  var target = n.list[n.idx + delta];
+  if (!target) return;
+  setPlayUrl(target.id, false);
+  loadVideo(target.id);
+}
+function addNavButtons(art) {
+  var n = navNeighbors();
+  if (n.idx > 0) {
+    art.controls.add({
+      name: "prev",
+      position: "right",
+      index: 9,
+      html: "上一个",
+      tooltip: "上一个视频",
+      click: function () { gotoAdjacent(-1); }
+    });
+  }
+  if (n.idx >= 0 && n.idx < n.list.length - 1) {
+    art.controls.add({
+      name: "next",
+      position: "right",
+      index: 10,
+      html: "下一个",
+      tooltip: "下一个视频",
+      click: function () { gotoAdjacent(1); }
+    });
+  }
+}
+// 画中画原地换源不重建播放器：按钮要按新位置重挂
+function refreshNavButtons(art) {
+  try { art.controls.remove("prev"); } catch (_) {}
+  try { art.controls.remove("next"); } catch (_) {}
+  addNavButtons(art);
+}
+
 // ═══ 初始化播放器（artplayer 实例）═══
 // 控制条自动隐藏从默认 3 秒延长到 8 秒（太短容易误以为没有进度条）
 if (typeof Artplayer !== "undefined") Artplayer.CONTROL_HIDE_TIME = 8000;
@@ -166,6 +212,8 @@ function initPlayer(info, poster) {
   // ═══ 播放器交互增强（B 站式）：倍速按钮 + 桌面长按 3x 快进，实现见 play-enhance.js ═══
   // 失败不影响播放，增强是锦上添花
   try { if (typeof enhancePlayer === "function") enhancePlayer(art); } catch (_) {}
+  // 控制条「上一个 / 下一个」按钮（按当前排序位置决定是否显示）
+  try { addNavButtons(art); } catch (_) {}
   // ═══ 计划④：进度条图片预览（VTT 插件，ready 后注册——ArtPlayer 不支持初始化后改 thumbnails
   // 配置，插件化注册天然规避）。preview 生成未完成/无缩略图时 info.thumbVtt 为空，跳过不报错。═══
   try {
@@ -240,6 +288,8 @@ function switchSourceInPlace(info) {
       }
       // 播完时播放器处于暂停态，switchUrl 内部不会自动续播，这里显式开播
       try { art.play(); } catch (_) {}
+      // 原地换源不重建播放器：上一/下一按钮按新位置重挂
+      try { refreshNavButtons(art); } catch (_) {}
     }).catch(function () {
       initPlayer(info, thumbUrl(id)); // 换源失败回退到重建
     });
