@@ -136,8 +136,11 @@
   .result-item > .meta:nth-last-child(2) { grid-area: meta1; }
   .result-item > .meta:last-child { grid-area: meta2; justify-self: end; }
 
-  /* 宽度收敛兜底：任何元素都不许超过视口宽（长标题 / 长路径 / 下拉选项曾把整页撑宽） */
-  body * { max-width: 100%; }
+  /* 宽度收敛兜底（不用通配 *：会把绝对定位的菜单/下拉压扁） */
   .container, .card, .row, .result-list, .result-item, .item, .grid-map-row, .grid-map-field { min-width: 0; }
+  .card, .result-list, .result-item, .grid-map-row { max-width: 100%; }
   .result-item { overflow: hidden; }
+  /* 手机：浮层面板靠左对齐触发按钮，避免 right:0 让面板向左溢出屏幕（选择器加 body:has 提高优先级） */
+  body:has(#tabs) .menu-details .menu-panel { left: 0; right: auto; }
+  body:has(#tabs) .combo-list { left: 0; right: auto; max-width: calc(100vw - 24px); }
 }
