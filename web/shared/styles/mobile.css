@@ -1,42 +1,46 @@
 /* 手机 / 窄屏（≤899px）：tabs 改底部浮动导航（磨砂透镜）、控件 44px、表单改竖排满宽。
    顶栏的手机样式在 topbar.css 的 @media (max-width: 899px) 里。 */
 @media (max-width: 899px) {
-  /* 应用壳（只对带底部导航 #tabs 的页面生效）：页面整体不滚，内容在 .container 内部滚。
-     这样 Android 浏览器地址栏不会随滚动隐藏/出现，底部固定导航不会随之错位或变宽。 */
+  /* 应用壳（只对带底部导航 #tabs 的页面生效）：body 是 flex 列，app-bar / .container / #tabs 三段。
+     页面整体不滚，内容在 .container 内部滚；底部导航是普通流元素（不再 fixed），
+     任何视口/地址栏变化都不会把它带偏。 */
   body:has(#tabs) {
     display: flex;
     flex-direction: column;
     height: 100dvh;
     overflow: hidden;
   }
-  body:has(#tabs) > .app-bar { flex: none; }
+  body:has(#tabs) > .app-bar { order: 1; flex: none; }
   body:has(#tabs) > .container {
+    order: 2;
     flex: 1 1 auto;
     min-height: 0;
+    width: 100%;
+    max-width: 100%;
     overflow-y: auto;
+    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
   }
-  .container { padding: 12px; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  body:has(#tabs) > #tabs { order: 3; }
+  .container { padding: 12px; }
   .card { padding: 12px; }
 
-  /* 底部浮动导航：同一份 #tabs（role=tablist）。
-     磨砂透镜 = 半透明毛玻璃胶囊底 + 跟随当前项的滑动镜面（::before，由 --active-index 定位）；
-     选中项图标放大到 1.18 倍。--active-index 由 tabs.ts 的 activate() 写入（单位：格数）。 */
-  .tabs {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    z-index: var(--z-topbar);
+  /* 底部浮动导航：同一份 #tabs（role=tablist），流内元素（非 fixed）。
+     滑动镜面 ::before 由 --active-index 定位；选中项图标放大到 1.18 倍。
+     --active-index 由 tabs.ts 的 activate() 写入（单位：格数）。 */
+  #tabs {
+    position: static;
+    flex: none;
+    width: calc(100% - 24px);
+    max-width: calc(100% - 24px);
+    margin: 0 auto calc(10px + env(safe-area-inset-bottom));
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 0;
     height: 62px;
     padding: 5px;
-    background: color-mix(in srgb, var(--card) 74%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(1.5);
-    backdrop-filter: blur(18px) saturate(1.5);
-    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    background: var(--card);
+    border: 1px solid var(--border);
     border-radius: 31px;
     box-shadow: var(--shadow-2);
     overflow: visible;
@@ -117,7 +121,7 @@
   /* 搜索结果行：勾选（36px 点击区）| 名称 + 徽标 / 两条 meta */
   .result-item {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-columns: 36px minmax(0, 1fr) minmax(0, auto);
     grid-template-areas:
       "check name badge"
       "check meta1 meta2";
@@ -131,4 +135,9 @@
   .result-item > .name { grid-area: name; min-width: 0; word-break: break-word; }
   .result-item > .meta:nth-last-child(2) { grid-area: meta1; }
   .result-item > .meta:last-child { grid-area: meta2; justify-self: end; }
+
+  /* 宽度收敛兜底：任何元素都不许超过视口宽（长标题 / 长路径 / 下拉选项曾把整页撑宽） */
+  body * { max-width: 100%; }
+  .container, .card, .row, .result-list, .result-item, .item, .grid-map-row, .grid-map-field { min-width: 0; }
+  .result-item { overflow: hidden; }
 }

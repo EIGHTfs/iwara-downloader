@@ -11,10 +11,13 @@
 }
 body {
   margin: 0;
+  max-width: 100%;
   font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
   background: var(--bg);
   color: var(--text);
 }
+/* 禁止整页横向滚动（clip 不建立滚动容器、不破坏 fixed；长列表/长路径不再把页面撑宽） */
+html { max-width: 100%; overflow-x: clip; }
 /* 键盘焦点：所有可聚焦元素统一可见（鼠标点击不触发 :focus-visible，不产生视觉噪音）。
    outline 画在元素外（offset 2px），落在卡片/页面底色上，与渐变按钮不冲突。 */
 :focus-visible {

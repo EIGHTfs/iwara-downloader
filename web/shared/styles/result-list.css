@@ -1,10 +1,12 @@
-.result-list { margin-top: 8px; max-height: 480px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.result-list { margin-top: 8px; max-height: 480px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--card); min-width: 0; max-width: 100%; }
 .result-item {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 6px 4px;
   border-bottom: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 .result-item:hover { background: var(--hover-bg); }
@@ -13,9 +15,9 @@
   background: color-mix(in srgb, var(--primary) 7%, var(--card));
   box-shadow: inset 3px 0 0 var(--primary);
 }
-.result-item .name { flex: 1; }
+.result-item .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .result-item a { color: var(--primary); text-decoration: none; }
-.result-item .meta { color: var(--muted); font-size: 12px; }
+.result-item .meta { color: var(--muted); font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 勾选输入本体透明，只留点击区；选中与否由整行高亮 + 勾形图标表达 */
 .result-item input[type="checkbox"] {
   position: relative;

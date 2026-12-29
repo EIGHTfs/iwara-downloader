@@ -60,12 +60,10 @@
   <span data-icon="alert"></span> 尚未设置访问密码 —— 当前局域网内任何人可访问本服务（设置页可修改密码）。
 </div>
 
-<div class="container">
-  <div class="tabs" id="tabs">
-  </div>
+<!-- 底部导航（#tabs）是 body 的直接子元素：手机端靠 flex order 放到屏幕底部（不依赖 position:fixed） -->
+<div class="tabs" id="tabs"></div>
 
-
-</div>
+<div class="container"></div>
 
 <!-- 2026-09-01：保存设置改悬浮按钮（右下角，仅设置页显示） -->
 <div id="speedHud" class="speed-hud" hidden><span data-icon="download"></span> 0 KB/s</div>

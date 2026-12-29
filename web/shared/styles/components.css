@@ -28,6 +28,8 @@
 }
 .tab:hover { background: var(--hover-bg); color: var(--text); }
 .tab.active { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+/* #tabs 是 body 直接子元素（手机端用 flex order 做底部栏）：桌面对齐 .container 的内容宽度 */
+#tabs { max-width: 1048px; width: calc(100% - 32px); margin: 16px auto 0; }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 
