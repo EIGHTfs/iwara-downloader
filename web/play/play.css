@@ -6,8 +6,8 @@
   gap: 16px;
   max-width: 1400px;
   margin: 0 auto;
-  padding: 16px;
-  height: calc(100vh - 64px);
+  padding: 0 16px;
+  height: calc(100vh - 56px); /* 网页总高 - 顶部栏；内部 flex 再分给播放器与用户信息 */
   overflow: hidden;
 }
 .player-main {
@@ -22,7 +22,7 @@
   border-radius: 10px;
   overflow: hidden;
   flex: 1 1 auto;
-  min-height: 360px;
+  min-height: 0; /* 不设下限：窗口矮时由 flex 收缩，避免撑出竖向滚动条 */
   position: relative;
 }
 .player-stage #player,
@@ -34,7 +34,7 @@
   height: 100%;
 }
 .player-meta {
-  margin-top: 12px;
+  margin-top: 0;
   padding: 12px 16px;
   background: var(--card);
   border: 1px solid var(--border);
@@ -118,6 +118,8 @@
 .tool-btn {
   background: none; border: 1px solid var(--border); color: var(--text);
   border-radius: 6px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+  /* 共享按钮体系给全局 button 加了 36px 高/切角/粗体，排序按钮要恢复原来的方块样式 */
+  height: auto; clip-path: none; font-weight: 400;
 }
 .tool-btn:hover { border-color: var(--primary); color: var(--primary); }
 .tool-dir { min-width: 58px; text-align: center; }
@@ -126,6 +128,7 @@
 .sort-seg-btn {
   background: none; border: none; color: var(--muted);
   padding: 3px 10px; font-size: 12px; cursor: pointer;
+  height: auto; clip-path: none; font-weight: 400;
 }
 .sort-seg-btn + .sort-seg-btn { border-left: 1px solid var(--border); }
 .sort-seg-btn.active {

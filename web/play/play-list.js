@@ -73,6 +73,11 @@ function makeGroup(container, rel) {
 }
 
 function renderPlaylist(clear) {
+  // 列表数据变化（首次加载 index、排序切换）后重挂控制条「上一/下一」按钮：
+  // 首次 initPlayer 与 index 加载是并行的，那时 allVideos 可能还是空的，按钮加不上
+  if (typeof refreshNavButtons === "function" && typeof art !== "undefined" && art) {
+    try { refreshNavButtons(art); } catch (_) {}
+  }
   var container = $("#playlist");
   var countEl = $("#listCount");
   var loadingEl = $("#loadingMore");

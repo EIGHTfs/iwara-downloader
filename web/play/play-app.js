@@ -302,7 +302,10 @@ function switchSourceInPlace(info) {
     art.poster = thumbUrl(id);
     art.type = (info.ext || "").replace(/^\./, "") || "mp4";
     // 缩略图插件按视频注册：先摘掉旧视频的，换源完成后再按新视频挂上
+    // 缩略图插件按视频注册：先摘旧视频的。plugins.remove 只删 art.plugins[name]，
+    // 控件 vtt-thumbnail 还在 → 新插件 controls.add 同名冲突抛错、新缩略图挂不上（旧图残留）
     try { art.plugins.remove("artplayerPluginVttThumbnail"); } catch (_) {}
+    try { art.controls.remove("vtt-thumbnail"); } catch (_) {}
     applyPartialNotice(info);
     art.switchUrl(nextUrl).then(function () {
       if (info.thumbVtt && typeof artplayerPluginVttThumbnail === "function") {
