@@ -1,7 +1,7 @@
 import { api } from "../shared/src/api.ts";
 import { bindFollowingCombo, loadFollowingUsers, refreshLikedMeta, updateLikedBadges } from "./liked.ts";
 import { searchPollTimer, searchResults, setSearchPollTimer, setSearchResults, settings } from "../shared/src/state.ts";
-import { likedMeta } from "./state.ts";
+import { likedMeta, renderedIds } from "./state.ts";
 import { switchTab } from "../shared/src/tabs.ts";
 import { $, esc, setStatus } from "../shared/src/utils.ts";
 import { icon } from "../shared/src/icons.ts";
@@ -51,8 +51,8 @@ export function bindKwSearch() {
     $("#kwType").addEventListener("change", onKwTypeChange);
     onKwTypeChange();
   }
-  if ($("#filterNormal")) $("#filterNormal").addEventListener("change", () => { renderSearchResults(); });
-  if ($("#filterNsfw")) $("#filterNsfw").addEventListener("change", () => { renderSearchResults(); });
+  if ($("#filterNormal")) $("#filterNormal").addEventListener("change", () => { renderSearchResults(true); });
+  if ($("#filterNsfw")) $("#filterNsfw").addEventListener("change", () => { renderSearchResults(true); });
 }
 
 // 按时间搜索启动
@@ -76,7 +76,7 @@ export function bindDateSearch() {
     try {
       try { await api("/api/search/stop", "POST", {}); } catch (_) {}
       setSearchResults([]);
-      renderSearchResults();
+      renderSearchResults(true);   // 新搜索 = 结果集整体替换 → 全量重建
       const r = await api("/api/search", "POST", {
         startDate, endDate, contentFilter
       });
@@ -193,7 +193,7 @@ export async function runUserVideos(username) {
     const r = await api("/api/videos?" + qs.toString());
     if (!r.ok) throw new Error(r.error || "搜索失败");
     setSearchResults(applyRatingFilter(r.results || []));
-    renderSearchResults();
+    renderSearchResults(true);   // 新结果集 → 全量重建
     setStatus($("#kwStatus"), "@" + user + " 的视频（" + searchResults.length + " 条）", "ok");
   } catch (e) {
     setStatus($("#kwStatus"), "失败：" + e.message, "err");
@@ -222,7 +222,7 @@ export async function runSearch() {
     if (!r.ok) throw new Error(r.error || "搜索失败");
     const rows = r.results || [];
     setSearchResults(type === "users" ? rows.map(normalizeUserRow).filter(Boolean) : applyRatingFilter(rows));
-    renderSearchResults();
+    renderSearchResults(true);   // 新结果集 → 全量重建
     setStatus($("#kwStatus"), "完成（" + searchResults.length + " 条）", "ok");
   } catch (e) {
     setStatus($("#kwStatus"), "失败：" + e.message, "err");
@@ -296,14 +296,45 @@ export function resultItemHtml(v) {
   </div>`;
 }
 
-export function fillResultList(boxSel, countSel, list) {
+/** 结果行的稳定 key（用户行用 user:<名>，视频行用 video:<id>） */
+function resultKey(v) {
+  if (v && v._kind === "user") return "user:" + String(v.username || v.id || "");
+  return "video:" + videoId(v);
+}
+
+/** 渲染结果列表。
+ *  @param {boolean} reset 结果集被整体替换（新搜索 / 筛选变化 / 清空 / 载入缓存）时传 true → 全量重建；
+ *                         默认 false → **增量追加**（搜索轮询只增不减，保留已有行与用户勾选）。
+ *  与 gamebanana-mods-downloader 的 renderSearchResults 同一套逻辑：
+ *  原来无条件整块重建 innerHTML，搜索轮询每 2 秒清空一次勾选。 */
+export function fillResultList(boxSel, countSel, list, reset = false) {
   const box = $(boxSel);
   if (!box) return;
   const shown = applyRatingFilter(list);
   const countEl = $(countSel);
   if (countEl) countEl.textContent = shown.length ? ("共 " + shown.length + " 条") : "";
-  if (!shown.length) { box.innerHTML = '<div class="empty">无结果</div>'; return; }
-  box.innerHTML = shown.map(resultItemHtml).join("");
+  if (!shown.length) { box.innerHTML = '<div class="empty">无结果</div>'; renderedIds.clear(); return; }
+  // 需要全量重建的兜底情形：显式 reset / 列表为空 / 结果被换成另一批（首项变了或变少）
+  const firstKey = resultKey(shown[0]);
+  const needFull = reset === true
+    || !box.querySelector(".result-item")
+    || shown.length < renderedIds.size
+    || !renderedIds.has(firstKey);
+  if (needFull) { box.innerHTML = ""; renderedIds.clear(); }
+  const frag = document.createDocumentFragment();
+  let added = 0;
+  for (const v of shown) {
+    const key = resultKey(v);
+    if (renderedIds.has(key)) continue;   // 已渲染过 → 保持原 DOM（勾选状态不丢）
+    const tmp = document.createElement("div");
+    tmp.innerHTML = resultItemHtml(v);
+    const row = tmp.firstElementChild;
+    if (!row) continue;
+    frag.appendChild(row);
+    renderedIds.add(key);
+    added++;
+  }
+  if (added) box.appendChild(frag);
   box.querySelectorAll("img.row-thumb[data-base]").forEach(bindListThumbRetry);
 }
 
@@ -322,8 +353,8 @@ export function bindListThumbRetry(img) {
   img.onload = function () { this.style.display = ""; this.dataset.try = "0"; };
 }
 
-export function renderSearchResults() {
-  fillResultList("#searchResultList", "#resultCount", searchResults);
+export function renderSearchResults(reset = false) {
+  fillResultList("#searchResultList", "#resultCount", searchResults, reset);
   const box = $("#searchResultList");
   if (!box || box.dataset.userClickBound) return;
   box.dataset.userClickBound = "1";

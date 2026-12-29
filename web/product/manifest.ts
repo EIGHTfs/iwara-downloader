@@ -63,14 +63,14 @@ export const manifest: ProductManifest = {
       const c = await api("/api/search/cache");
       if (c.ok && c.cache && Array.isArray(c.cache.results) && c.cache.results.length) {
         setSearchResults(c.cache.results);
-        renderSearchResults();
+        renderSearchResults(true);   // 载入缓存 = 结果集整体替换
       }
     } catch (_) {}
     try {
       const st = await api("/api/search-status");
       if (st.ok && st.task && st.task.status === "running") {
         setSearchResults(st.task.results || searchResults);
-        renderSearchResults();
+        renderSearchResults(true);   // 恢复正在运行的搜索 = 结果集整体替换
         $("#stopSearchBtn").style.display = "inline-block";
         $("#searchBtn").disabled = true;
         startSearchPoll();

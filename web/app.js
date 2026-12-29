@@ -475,6 +475,7 @@ var IwaraWeb = (() => {
   var followingUsers = [];
   var browseTargetInput = null;
   var lastBytes = /* @__PURE__ */ new Map();
+  var renderedIds = /* @__PURE__ */ new Set();
   function setFollowingLoaded(value) {
     followingLoaded = value;
   }
@@ -819,10 +820,10 @@ var IwaraWeb = (() => {
       onKwTypeChange();
     }
     if ($("#filterNormal")) $("#filterNormal").addEventListener("change", () => {
-      renderSearchResults();
+      renderSearchResults(true);
     });
     if ($("#filterNsfw")) $("#filterNsfw").addEventListener("change", () => {
-      renderSearchResults();
+      renderSearchResults(true);
     });
   }
   function bindDateSearch() {
@@ -851,7 +852,7 @@ var IwaraWeb = (() => {
         } catch (_) {
         }
         setSearchResults([]);
-        renderSearchResults();
+        renderSearchResults(true);
         const r = await api("/api/search", "POST", {
           startDate,
           endDate,
@@ -968,7 +969,7 @@ var IwaraWeb = (() => {
       const r = await api("/api/videos?" + qs.toString());
       if (!r.ok) throw new Error(r.error || "搜索失败");
       setSearchResults(applyRatingFilter(r.results || []));
-      renderSearchResults();
+      renderSearchResults(true);
       setStatus($("#kwStatus"), "@" + user + " 的视频（" + searchResults.length + " 条）", "ok");
     } catch (e) {
       setStatus($("#kwStatus"), "失败：" + e.message, "err");
@@ -999,7 +1000,7 @@ var IwaraWeb = (() => {
       if (!r.ok) throw new Error(r.error || "搜索失败");
       const rows = r.results || [];
       setSearchResults(type === "users" ? rows.map(normalizeUserRow).filter(Boolean) : applyRatingFilter(rows));
-      renderSearchResults();
+      renderSearchResults(true);
       setStatus($("#kwStatus"), "完成（" + searchResults.length + " 条）", "ok");
     } catch (e) {
       setStatus($("#kwStatus"), "失败：" + e.message, "err");
@@ -1059,7 +1060,11 @@ var IwaraWeb = (() => {
     </div>
   </div>`;
   }
-  function fillResultList(boxSel, countSel, list) {
+  function resultKey(v) {
+    if (v && v._kind === "user") return "user:" + String(v.username || v.id || "");
+    return "video:" + videoId(v);
+  }
+  function fillResultList(boxSel, countSel, list, reset = false) {
     const box = $(boxSel);
     if (!box) return;
     const shown = applyRatingFilter(list);
@@ -1067,9 +1072,29 @@ var IwaraWeb = (() => {
     if (countEl) countEl.textContent = shown.length ? "共 " + shown.length + " 条" : "";
     if (!shown.length) {
       box.innerHTML = '<div class="empty">无结果</div>';
+      renderedIds.clear();
       return;
     }
-    box.innerHTML = shown.map(resultItemHtml).join("");
+    const firstKey = resultKey(shown[0]);
+    const needFull = reset === true || !box.querySelector(".result-item") || shown.length < renderedIds.size || !renderedIds.has(firstKey);
+    if (needFull) {
+      box.innerHTML = "";
+      renderedIds.clear();
+    }
+    const frag = document.createDocumentFragment();
+    let added = 0;
+    for (const v of shown) {
+      const key = resultKey(v);
+      if (renderedIds.has(key)) continue;
+      const tmp = document.createElement("div");
+      tmp.innerHTML = resultItemHtml(v);
+      const row = tmp.firstElementChild;
+      if (!row) continue;
+      frag.appendChild(row);
+      renderedIds.add(key);
+      added++;
+    }
+    if (added) box.appendChild(frag);
     box.querySelectorAll("img.row-thumb[data-base]").forEach(bindListThumbRetry);
   }
   function bindListThumbRetry(img) {
@@ -1089,8 +1114,8 @@ var IwaraWeb = (() => {
       this.dataset.try = "0";
     };
   }
-  function renderSearchResults() {
-    fillResultList("#searchResultList", "#resultCount", searchResults);
+  function renderSearchResults(reset = false) {
+    fillResultList("#searchResultList", "#resultCount", searchResults, reset);
     const box = $("#searchResultList");
     if (!box || box.dataset.userClickBound) return;
     box.dataset.userClickBound = "1";
@@ -2252,7 +2277,7 @@ var IwaraWeb = (() => {
         const c = await api("/api/search/cache");
         if (c.ok && c.cache && Array.isArray(c.cache.results) && c.cache.results.length) {
           setSearchResults(c.cache.results);
-          renderSearchResults();
+          renderSearchResults(true);
         }
       } catch (_) {
       }
@@ -2260,7 +2285,7 @@ var IwaraWeb = (() => {
         const st = await api("/api/search-status");
         if (st.ok && st.task && st.task.status === "running") {
           setSearchResults(st.task.results || searchResults);
-          renderSearchResults();
+          renderSearchResults(true);
           $("#stopSearchBtn").style.display = "inline-block";
           $("#searchBtn").disabled = true;
           startSearchPoll();

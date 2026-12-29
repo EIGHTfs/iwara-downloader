@@ -18,6 +18,11 @@ export const lastBytes = new Map(); // id -> { t, bytes } 用于算速度
 // liked/following 字段为唯一渲染数据源（服务端 mergeLikedState 已补真实值），
 // likedMeta 仅保留给播放页/下载勾选等其余场景兜底 + mtime 变化检测（驱动搜索行局部刷新）。
 
+// 搜索结果增量渲染：已渲染过的行 key（结果只增不减时保留已有 DOM 与用户勾选）
+export let renderedIds = new Set();
+
+export function setRenderedIds(value) { renderedIds = value; }
+
 export function setFollowingLoaded(value) { followingLoaded = value; }
 export function setLikedMeta(value) { likedMeta = value; }
 export function setLikedMetaLoaded(value) { likedMetaLoaded = value; }
