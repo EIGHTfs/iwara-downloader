@@ -118,6 +118,7 @@ function initNoId() {
   }).catch(function () { $("#title").textContent = "加载列表失败"; });
 }
 
+// 控制条图标（SVG，fill=currentColor 跟随按钮文字色）
 // ═══ 控制条「上一个 / 下一个」按钮（Artplayer 无内置，用 controls.add 自加）═══
 // 顺序与播放列表一致（sortedVideos）；列表首/尾不显示对应按钮，避免点了没反应
 function navNeighbors() {
@@ -141,7 +142,7 @@ function addNavButtons(art) {
       name: "prev",
       position: "right",
       index: 9,
-      html: "上一个",
+      html: window.playIcon("skip-back"),
       tooltip: "上一个视频",
       click: function () { gotoAdjacent(-1); }
     });
@@ -151,7 +152,7 @@ function addNavButtons(art) {
       name: "next",
       position: "right",
       index: 10,
-      html: "下一个",
+      html: window.playIcon("skip-forward"),
       tooltip: "下一个视频",
       click: function () { gotoAdjacent(1); }
     });
@@ -162,6 +163,27 @@ function refreshNavButtons(art) {
   try { art.controls.remove("prev"); } catch (_) {}
   try { art.controls.remove("next"); } catch (_) {}
   addNavButtons(art);
+}
+
+// ═══ Media Session：系统媒体控件（画中画窗口 / 锁屏 / 媒体键）═══
+// 原生画中画只把 <video> 放进小窗，页面控制条带不过去；Media Session 能让
+// 系统级控件（上一首 / 下一首 / 播放暂停）映射到本页的切集与播放逻辑。
+function setupMediaSession() {
+  if (!("mediaSession" in navigator)) return;
+  try { navigator.mediaSession.setActionHandler("previoustrack", function () { gotoAdjacent(-1); }); } catch (_) {}
+  try { navigator.mediaSession.setActionHandler("nexttrack", function () { gotoAdjacent(1); }); } catch (_) {}
+  try { navigator.mediaSession.setActionHandler("play", function () { if (art) art.play(); }); } catch (_) {}
+  try { navigator.mediaSession.setActionHandler("pause", function () { if (art) art.pause(); }); } catch (_) {}
+}
+function updateMediaSession(info) {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: (info && info.title) || id,
+      artist: (info && info.author) || "",
+      artwork: [{ src: thumbUrl(id), sizes: "512x512", type: "image/jpeg" }]
+    });
+  } catch (_) {}
 }
 
 // ═══ 初始化播放器（artplayer 实例）═══
@@ -506,6 +528,7 @@ function loadVideo(newId) {
       if (!j) return;
       if (!j.ok) throw new Error(j.error || "读取失败");
       renderVideoMeta(j);
+      updateMediaSession(j); // 系统媒体控件显示当前视频信息
       // 画中画激活时原地换源（复用当前 video 元素）：销毁重建会移除旧 video，小窗随之退出
       if (isPipActive() && j.hasFile) switchSourceInPlace(j);
       else initPlayer(j, thumbUrl(id));
@@ -523,6 +546,7 @@ function loadVideo(newId) {
 function initPage() {
   initTheme();
   initPlayTools();
+  setupMediaSession(); // 系统媒体控件（画中画窗口 / 锁屏 / 媒体键）
   bindStateButtons(); // 播放页「收藏 / 关注」按钮
   // 前进/后退：/{id}
   window.addEventListener("popstate", function () {
@@ -543,6 +567,7 @@ function initPage() {
       if (!j) return;
       if (!j.ok) throw new Error(j.error || "读取失败");
       renderVideoMeta(j);
+      updateMediaSession(j);
       initPlayer(j, thumbUrl(id));
       playInfoDone = true;
       tryInit();

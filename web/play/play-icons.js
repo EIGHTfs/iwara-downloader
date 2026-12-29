@@ -9,6 +9,8 @@
     heart: '<path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1Z"/>',
     check: '<path d="m5 12 4 4L19 6"/>',
     "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    "skip-back": '<path d="M19 5l-10 7 10 7V5Z"/><path d="M5 5v14"/>',
+    "skip-forward": '<path d="M5 5l10 7-10 7V5Z"/><path d="M19 5v14"/>',
   };
   window.playIcon = function (name) {
     var body = PATHS[name] || "";
